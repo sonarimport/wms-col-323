@@ -1327,7 +1327,7 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileRead
    var q=null;
    if(xCant!=null&&rowsX[ri]){var cq=rowsX[ri].filter(function(it){return it.x>=xCant-6&&(xPrec==null||it.x<xPrec-6)&&/^\d+(?:[.,]\d+)?$/.test(it.s.trim())});if(cq.length==1)q=cq[0].s.trim()}
    if(q==null){var m2=s.match(/^\d+\s+(?:\d{1,2}[\/-]\d{1,2}[\/-]\d{4}\s+)?[A-Z]{2,6}\s+\S+\s+.*\/\s+(\d+(?:[.,]\d+)?)(?:\s|$)/);if(m2)q=m2[1]}
-   if(q!=null){IT.push({c:m[1],q:q,d:1});nf++;return}
+   if(q!=null){if(/^T\d+$/.test(m[1])){SV+=Math.round(parseFloat(String(q).replace(",","."))||0)}else{IT.push({c:m[1],q:q,d:1})}nf++;return}
   }if(IT.length){var ls=IT[IT.length-1];if(!ls.d){var ct=/^[A-Z0-9-]+$/.test(tk)&&(tk.charAt(0)=="-"||/-$/.test(ls.c))&&(s===tk||tk.charAt(0)=="-");if(ct){ls.c+=tk;if(s!==tk)ls.d=1;return}ls.d=1}}
    if(!n&&(m=s.match(/Pedido:\s*(\S+)/)))n=m[1];if(!fe&&(m=s.match(/Fecha:\s*(\d\d)-(\d\d)-(\d{4})/)))fe=m[3]+"-"+m[2]+"-"+m[1];if(!cl&&(m=s.match(/Cliente:\s*(.+?)(?:\s+(?:RUC|C[EÉ]DULA)\b|$)/)))cl=m[1];if(!ad&&(m=s.match(/Direcci[oó]n:\s*(.+?)\s+Tel[eé]fono:\s*(\S+)/))){ad=m[1];ct=m[2]}if(m=s.match(/TOTAL PARES\s+(\d+)/))tp=parseInt(m[1],10);
    if((m=s.match(/^([A-Z]{1,5}-?\d*-?)\s+(\d+(?:[.,]\d+)?)(?:\s|$)/))&&(/\d/.test(m[1])||/-$/.test(m[1]))){if(/^T\d+$/.test(m[1]))SV+=Math.round(parseFloat(m[2]));else IT.push({c:m[1],q:m[2]})}});IT.forEach(function(x){add(x.c,x.q)});if(cand!=nf){SB("No cargué el pedido: el PDF tiene "+cand+" línea(s) de producto y solo pude leer "+nf+". Pásame ese PDF para ajustar la lectura.");return}
