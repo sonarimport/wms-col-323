@@ -31,7 +31,9 @@
 <button id="lm" class="g" hidden>Gestionar ubicaciones</button><label class="btn" id="lx" hidden>Cargar Excel (administrador)<input type="file" id="fx" accept=".xlsx,.xls" hidden></label></div>
 <div id="lp" class="card" hidden style="margin-bottom:8px;padding:14px"><div class="row"><b>Gestionar ubicaciones</b><span class="sp"></span><button id="lpx">Finalizar</button></div>
 <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><input id="lc" placeholder="Código (ej. B0101)" style="width:140px"><input id="ls" placeholder="Sección (ej. B)" style="width:110px"><input id="lk" type="number" placeholder="Columna" style="width:100px"><input id="ln" type="number" placeholder="Nivel" style="width:90px"><input id="lv" type="number" step="any" placeholder="m³ (opcional)" style="width:130px"><button id="la">Añadir ubicación</button></div>
-<div id="lw" hidden class="row" style="margin-top:8px;gap:8px;color:#b45309"><span>Está guardando sin info de m³. ¿Acepta?</span><button id="lwy">Aceptar</button><button id="lwn" class="g">Cancelar</button></div><div class="row" style="margin-top:8px;gap:8px"><input id="ld" placeholder="Código a eliminar" style="width:160px"><button id="le" class="g">Eliminar ubicación</button></div>
+<div id="lw" hidden class="row" style="margin-top:8px;gap:8px;color:#b45309"><span>Está guardando sin info de m³. ¿Acepta?</span><button id="lwy">Aceptar</button><button id="lwn" class="g">Cancelar</button></div>
+<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="lxf" accept=".xlsx,.xls" hidden><button id="lx" class="g">Cargar ubicaciones (Excel)</button><span class="hint">Un código por celda (ej. G0305); crea las que no existan, tomando sección/columna/nivel del propio código.</span></div>
+<div class="row" style="margin-top:8px;gap:8px"><input id="ld" placeholder="Código a eliminar" style="width:160px"><button id="le" class="g">Eliminar ubicación</button></div>
 <div class="hint">Solo se puede eliminar una ubicación vacía.</div>
 <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><b>Estado de la ubicación</b> <span class="hint">Activa = disponible para despacho · Inactiva (bloqueada) = su stock queda observado y no se despacha, aunque esté vacía.</span>
 <div class="row" style="margin-top:8px;gap:8px"><input id="lb" placeholder="Código de ubicación" style="width:160px"><button id="lbo">Bloquear (Inactiva)</button><button id="lba" class="g">Activar</button></div><div id="lbl" class="hint" style="margin-top:8px"></div></div><div class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><span class="sp"></span><button id="lpf">Finalizar y volver al inicio</button></div>
@@ -101,5 +103,5 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&
 </div><!-- /#app-root -->
 <script>(function(){var s=document.getElementById("splash");if(!s)return;function c(){s.style.opacity=0;setTimeout(function(){s.hidden=true},520)}s.onclick=c;setTimeout(c,3000)})()</script>
 <script type="module" src="js/auth-shim.js"></script>
-<script defer src="js/legacy-app.js?v=20261204c"></script>
+<script defer src="js/legacy-app.js?v=20261207b"></script>
 </body></html>
