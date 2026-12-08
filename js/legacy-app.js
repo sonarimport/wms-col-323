@@ -1020,9 +1020,12 @@ function regPendRender(){var o=REGPEND,w=$("regprev");if(!w||!o)return;
   +"<div class='row' style='margin-top:10px;gap:8px'><button id='regOK'>Confirmar y aplicar</button><button id='regNo' class='g'>Cancelar</button></div></div>"}
 $("regprev").onclick=function(e){var t=e.target;if(!REGPEND)return;
  if(t.id=="regNo"){REGPEND=null;$("regprev").innerHTML="";say("Regularización cancelada. No se aplicó nada.","ok");return}
- if(t.id=="regOK"){var o=REGPEND;REGPEND=null;run(async function(){
+ if(t.id=="regOK"){var o=REGPEND;REGPEND=null;
+  $("regprev").innerHTML="<div class='rb'><p style='margin:0 0 6px'><b>Aplicando regularización… no cierres ni recargues esta página.</b></p><p class='hint' id='regprog'>Procesando 0/"+o.rows.length+"…</p></div>";
+  run(async function(){
   var ok=0,fail=[];
-  for(var i=0;i<o.rows.length;i++){var r=o.rows[i];try{await apply(r.t,"Regularización de stock",o.mot+" · "+r.p+" ×"+r.q);ok++}catch(er){fail.push(r.p+": "+er.message)}}
+  for(var i=0;i<o.rows.length;i++){var r=o.rows[i];try{await apply(r.t,"Regularización de stock",o.mot+" · "+r.p+" ×"+r.q);ok++}catch(er){fail.push(r.p+": "+er.message)}
+   var pg=$("regprog");if(pg)pg.textContent="Procesando "+(i+1)+"/"+o.rows.length+"… ("+ok+" aplicado(s)"+(fail.length?", "+fail.length+" con error":"")+")"}
   $("regprev").innerHTML="";$("regm").value="";
   say(ok+" código(s) regularizado(s)."+(fail.length?" "+fail.length+" fallaron: "+fail.join(" · "):""),fail.length?"bad":"ok")
  })}};
@@ -1322,14 +1325,18 @@ $("pkf").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileRead
   var t0=Date.now();for(var j=0;j<nw.length;j++){var g=G[nw[j]],id="PK"+(t0+j).toString(36).toUpperCase();await retry(function(){return db.doc("picking/"+id).set(rfz({n:g.n,g:g.g,cl:g.cl,c:g.c,ad:g.ad||"",ct:g.ct||"",lib:g.lib,f:g.f,by:UID,t:loc().slice(0,19),L:g.o.map(function(p){return{p:p,q:g.M[p],ok:0}})}))})}
   say("Pedidos de picking cargados: "+nw.length+(ex.length?" · "+ex.length+" ya existían y se omitieron":"")+(bad.length?" · filas incompletas omitidas: "+bad.slice(0,30).map(function(b){return"fila "+b.row+" (falta "+b.miss.join("/")+")"}).join("; ")+(bad.length>30?"…":""):"")+".","ok");ALR(!bad.length&&!dg.length,"Pedidos de picking cargados: "+nw.length+"."+(ex.length?" "+ex.length+" ya existían y se omitieron.":"")+(dg.length?" Guía repetida, no se cargó: "+dg.join(", ")+".":"")+(bad.length?" Filas incompletas omitidas: "+bad.slice(0,30).map(function(b){return"fila "+b.row+" (falta "+b.miss.join("/")+")"}).join("; ")+(bad.length>30?"…":"")+". Corrígelas y vuelve a subir: lo ya cargado se omitirá.":""))})};r.readAsArrayBuffer(f);this.value=""};
 async function pkpFill(){var s=$("pkpb");if(!s)return;
- // Lista "en vivo": todo el que hoy tiene rol picker (ROLES), identificado por
- // su nombre/correo real (vía user.profiles(), que lee la colección
- // "usuarios" que cada quien se autorregistra al iniciar sesión). Se agregan
- // también los "pickers virtuales" de texto libre que el administrador haya
- // guardado en config/pickers (PKNL), para quien todavía no tiene cuenta
- // propia en la app — mismo criterio que ya usa la asignación real de
- // pedidos/líneas (US.concat(PKNL.map(nid)) más abajo en pkDraw()).
- var US=Object.keys(ROLES).filter(function(u){return ROLES[u]=="pick"}),miss=US.filter(function(u){return!(u in NM)});
+ // Lista "en vivo": todo el que hoy tiene rol Picker, Supervisor o Supervisor
+ // (solo MP) en ROLES, más el administrador/dueño (OWN, que no figura en
+ // ROLES por ser el owner), identificado por su nombre/correo real (vía
+ // user.profiles(), que lee la colección "usuarios" que cada quien se
+ // autorregistra al iniciar sesión). Se agregan también los "pickers
+ // virtuales" de texto libre que el administrador haya guardado en
+ // config/pickers (PKNL), para quien todavía no tiene cuenta propia en la
+ // app — mismo criterio que ya usa la asignación real de pedidos/líneas
+ // (US.concat(PKNL.map(nid)) más abajo en pkDraw()).
+ var US=Object.keys(ROLES).filter(function(u){return ROLES[u]=="pick"||ROLES[u]=="sup"||ROLES[u]=="sup_mp"});
+ if(OWN&&UID&&US.indexOf(UID)<0)US=[UID].concat(US);
+ var miss=US.filter(function(u){return!(u in NM)});
  if(miss.length&&user&&user.profiles){miss.forEach(function(u){NM[u]=""});try{var pr=await user.profiles(miss);miss.forEach(function(u){NM[u]=(pr&&pr[u]&&pr[u].name)||""})}catch(x){}}
  var opts=US.map(function(u){return{val:u,lab:pkName(u)}}).concat((PKNL||[]).map(function(n){return{val:"n:"+n,lab:n}}));
  var v=s.value;s.innerHTML="<option value=''>Picker del pedido…</option>"+opts.map(function(o){return"<option value='"+esc(o.val)+"'"+(o.val==v?" selected":"")+">"+esc(o.lab)+"</option>"}).join("");if(opts.some(function(o){return o.val==v}))s.value=v}
