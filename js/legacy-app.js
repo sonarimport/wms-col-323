@@ -853,7 +853,7 @@ var CMP={s:[],u:[]},CMPL=0;
 // interpretar config/layout (que Firestore no puede recorrer fácilmente):
 // la regla solo necesita comprobar membresía en esta lista ya resuelta.
 function cMpResolvedFor(s,u){return LOC.filter(function(x){return!x.qz&&(u.indexOf(x.c)>=0||s.indexOf(x.s)>=0)}).map(function(x){return x.c})}
-function cmpLoad(){if(CMPL||!db)return;CMPL=1;try{db.doc("config/mp").onSnapshot(function(q){var d=q.exists?q.data():{};CMP={s:d.s||[],u:d.u||[]};try{cpanel(CSEL)}catch(e){}try{chome()}catch(e){}},function(){})}catch(e){}}
+function cmpLoad(){if(CMPL||!db)return;CMPL=1;try{db.doc("config/mp").onSnapshot(function(q){var d=q.exists?q.data():{};CMP={s:d.s||[],u:d.u||[]};CSTINIT=0;try{cpanel(CSEL)}catch(e){}try{chome()}catch(e){}},function(e){CMPL=0;try{console.error("cmpLoad config/mp:",e)}catch(e2){}})}catch(e){CMPL=0}}
 var ERPE={},ERPD={},ERPL=0;function erpLiveLoad(){if(ERPL||!db)return;ERPL=1;try{db.doc("config/erp").onSnapshot(function(q){var d=q.exists?q.data():{};ERPE=d.E||{};ERPD=d.D||{};try{cpanel(CSEL)}catch(e){}},function(){})}catch(e){}}
 function erpLivePick(){var i=$("erplvin");if(!i){i=document.createElement("input");i.type="file";i.accept=".xlsx";i.id="erplvin";i.hidden=true;document.body.appendChild(i);i.onchange=function(){var f=i.files[0];i.value="";if(f)run(function(){return erpLiveRun(f)})}}i.click()}
 async function erpLiveRun(f){if(!window.ExcelJS){say("No se pudo cargar el lector de Excel.","bad");return}if(!/\.xlsx$/i.test(f.name)){say("Guarda el archivo del ERP como Excel .xlsx y vuelve a subirlo.","bad");return}
@@ -975,6 +975,7 @@ $("cbox").onclick=function(e){var id=e.target.id,b=this;
  if(!db){say("Esta vista no tiene acceso a la base compartida. Abre el enlace con tu cuenta.","bad");refresh();return}
  if(user){UID=await user.id();CANW=(await user.can("data.write"))!==false;OWN=await user.isOwner();try{var _pp=await user.profiles([UID]);MYN=(_pp&&_pp[UID]&&_pp[UID].name)||""}catch(e){}}
  wrapDb();try{db.doc("config/modo").onSnapshot(function(q){LIVE=!!(q.exists&&q.data().live);lgHint()},function(){})}catch(e){}
+ cmpLoad();
  aplicarRol();if(!OWN){gotoDsp();protect()}
  db.collection("minimos").onSnapshot(function(q){MIN={};q.docs.forEach(function(d){MIN[d.id]=d.data()});repDraw();stats()},function(){});
  db.doc("config/roles").onSnapshot(function(s){ROLES=s.exists?(s.data().u||{}):{};MPX=s.exists?(s.data().mp||[]):[];aplicarRol();pkpFill();gdraw()},function(){});
