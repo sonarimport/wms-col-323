@@ -563,7 +563,7 @@ function diasSt(f){var d=dd(f);return d===null?"":d<0?"Caducados":d===0?"Vence h
 async function locXlsx(){var wb=XLSX.utils.book_new(),head=["Código","Sección","Columna","Nivel","m³","Estado","Ocupación","% volumen usado","Producto","Descripción","Lote","F. elaboración","F. caducidad","Cantidad"],rows=[head];
  LOC.slice().sort(function(a,b){return cmp(a.c,b.c)}).forEach(function(x){var L=BYLOC[x.c]||[],u=locUse(x.c),pct=x.m>0?Math.round(u.v/x.m*1000)/10:"",estado=x.b?"Bloqueada":"Activa",ocup=L.length?"Ocupada":"Vacía";
   if(!L.length){rows.push([x.c,x.s,x.k,x.n,x.m||"",estado,ocup,pct,"","","","","",""])}
-  else L.forEach(function(l,i){rows.push([i==0?x.c:"",i==0?x.s:"",i==0?x.k:"",i==0?x.n:"",i==0?(x.m||""):"",i==0?estado:"",i==0?ocup:"",i==0?pct:"",l.p,l.d,l.l,ser(l.e),ser(l.f),l.q])})});
+  else L.forEach(function(l){rows.push([x.c,x.s,x.k,x.n,x.m||"",estado,ocup,pct,l.p,l.d,l.l,ser(l.e),ser(l.f),l.q])})});
  var w=XLSX.utils.aoa_to_sheet(rows);w["!cols"]=[{wch:10},{wch:9},{wch:9},{wch:8},{wch:8},{wch:10},{wch:9},{wch:14},{wch:12},{wch:30},{wch:12},{wch:12},{wch:12},{wch:10}];
  XLSX.utils.book_append_sheet(wb,w,"Layout");await dlx("Layout_ubicaciones_"+loc().slice(0,10)+".xlsx",wb)}
 async function exportX(){var wb=XLSX.utils.book_new(),a=[["Ubicación","Código","Descripción","Lote","F. elaboración","F. caducidad","Stock","Status de días disponibles"]].concat(LINES.concat(pakLines()).map(function(x){return[x.u,x.p,x.d,x.l,ser(x.e),ser(x.f),x.q,diasSt(x.f)]})),w=XLSX.utils.aoa_to_sheet(a);
