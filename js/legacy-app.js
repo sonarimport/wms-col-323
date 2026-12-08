@@ -1309,7 +1309,7 @@ async function pkErp(R){var hi=-1;R.forEach(function(r,i){if(hi<0&&r.some(functi
  var pk=$("pkpb").value;if(!pk){SB("Elige primero el picker del pedido y vuelve a subir el archivo.");return true}
  var H=R[hi].map(function(c){return String(c).trim().toLowerCase()}),iR=H.findIndex(function(x){return /^ref/.test(x)}),iQ=H.findIndex(function(x){return /^cant/.test(x)}),n="",cl="",ad="",ct="",fe="",M={},ord=[],mx=0,nr=0,m;
  R.slice(0,hi).forEach(function(r){var a=String(r[0]).trim(),b=String(r[1]).trim();if(!n&&(m=a.match(/^Pedido\s+(\S+)/)))n=m[1];if(!fe&&(m=a.match(/Fecha:\s*(\d\d)-(\d\d)-(\d{4})/)))fe=m[3]+"-"+m[2]+"-"+m[1];if(/^cliente$/i.test(a))cl=b;if(/^direcc/i.test(a))ad=b;if(/^tel/i.test(a))ct=b});
- R.slice(hi+1).forEach(function(r){var it=String(r[0]).trim();if(!/^\d+$/.test(it))return;nr++;mx=Math.max(mx,+it);var c=String(r[iR]).trim().split(/\s+/)[0].toUpperCase(),q=Math.round(num(r[iQ]));if(!c||!(q>0)||c=="T001")return;if(!(c in M)){M[c]=0;ord.push(c)}M[c]+=q});
+ R.slice(hi+1).forEach(function(r){var it=String(r[0]).trim();if(!/^\d+$/.test(it))return;nr++;mx=Math.max(mx,+it);var c=String(r[iR]).trim().split(/\s+/)[0].toUpperCase(),q=Math.round(num(r[iQ]));if(!c||!(q>0))return;if(!(c in M)){M[c]=0;ord.push(c)}M[c]+=q});
  if(!n||!cl||!ord.length||nr!=mx){SB("No pude leer el pedido del Excel. Falta o no coincide: "+[!n?"número de pedido":"",!cl?"cliente":"",!ord.length?"líneas":"",nr!=mx?"cantidad de ítems":""].filter(Boolean).join(", ")+".");return true}
  var nb=ord.filter(function(p){return!inM(p)}).sort();if(nb.length){SB("No cargué el pedido: "+nb.length+" código(s) no están en el maestro de artículos: "+nb.slice(0,30).join(", ")+".");return true}
  var nl=n.toLowerCase();if(Object.keys(PK).some(function(k){return String(PK[k].n).toLowerCase()==nl})||Object.keys(RT).some(function(k){return String(RT[k].n).toLowerCase()==nl})){SB("El pedido "+n+" ya existe, no se cargó.","bad");return true}
@@ -1318,6 +1318,29 @@ async function pkErp(R){var hi=-1;R.forEach(function(r,i){if(hi<0&&r.some(functi
  say("Pedido "+n+" cargado: "+ord.length+" código(s), "+sm+" unidades · picker "+pkName(pk)+".","ok");ALR(true,"Pedido "+n+" cargado: "+ord.length+" códigos, "+sm+" unidades. Picker: "+pkName(pk)+".");
  var tr=0,iv=setInterval(function(){tr++;if(PK[id]){clearInterval(iv);try{pkSheet(id)}catch(x){}}else if(tr>12)clearInterval(iv)},400);return true}
 function pdfLib(){return window.pdfjsLib?Promise.resolve():new Promise(function(ok,ko){var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";s.onload=function(){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";ok()};s.onerror=function(){ko(new Error("No se pudo cargar el lector de PDF."))};document.head.appendChild(s)})}
+// Vista previa antes de cargar: el PDF ya se leyó y validó (números de
+// ítems completos, total del documento cuadrado, códigos existentes en el
+// maestro) — esto solo muestra esas mismas líneas, en el mismo orden del
+// documento original, para que la persona las coteje contra el PDF antes
+// de confirmar. Al confirmar se guarda EXACTAMENTE el mismo objeto ya
+// armado (no se vuelve a leer ni a calcular nada), y la Hoja de picking
+// sigue ordenándose por FEFO/ubicación como siempre — esta vista previa no
+// cambia ese orden final, es solo para verificar la carga.
+var PKPEND=null;
+function pkPendClose(){PKPEND=null;var w=$("pkprev");if(w){w.hidden=true;w.innerHTML=""}}
+function pkPendRender(o){PKPEND=o;var w=$("pkprev");if(!w)return;
+ var rowsHtml=o.rows.map(function(r,i){return"<tr><td>"+(i+1)+"</td><td>"+esc(r.p)+"</td><td>"+esc(r.d||"")+"</td><td style='text-align:right'>"+r.q+"</td></tr>"}).join("");
+ w.hidden=false;
+ w.innerHTML="<div class='rb' style='border:2px solid var(--ink);margin-top:10px'><p style='margin:0 0 6px'><b>Vista previa antes de cargar — "+esc(o.title)+"</b></p>"
+  +(o.subtitle?"<p class='hint' style='margin:0 0 8px'>"+esc(o.subtitle)+"</p>":"")
+  +(o.checks&&o.checks.length?"<p class='hint' style='margin:0 0 8px'>"+o.checks.map(function(c){return esc(c)}).join(" · ")+"</p>":"")
+  +"<p class='hint' style='margin:0 0 6px'>Estas líneas están en el mismo orden en que aparecen en el documento original — cotéjalas contra el PDF antes de confirmar. La Hoja de picking seguirá ordenándose por FEFO y ubicación; esta vista es solo para verificar la carga.</p>"
+  +"<div style='max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px'><table style='width:100%;border-collapse:collapse;font-size:12px'><thead><tr><th style='text-align:left;padding:4px 6px'>#</th><th style='text-align:left;padding:4px 6px'>Código</th><th style='text-align:left;padding:4px 6px'>Descripción</th><th style='text-align:right;padding:4px 6px'>Cant.</th></tr></thead><tbody>"+rowsHtml+"</tbody></table></div>"
+  +"<div class='row' style='margin-top:10px;gap:8px'><button id='pkpOK'>Confirmar y cargar</button><button id='pkpNo' class='g'>Cancelar</button></div></div>"}
+$("pkprev").onclick=function(e){var t=e.target;if(!PKPEND)return;
+ if(t.id=="pkpNo"){pkPendClose();say("Carga cancelada. El documento no se guardó.","ok");return}
+ if(t.id=="pkpOK"){var P=PKPEND;pkPendClose();run(async function(){await retry(function(){return db.doc(P.path).set(P.data)});P.onSaved()})}
+};
 $("pkp").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(e){run(async function(){if(!SUP)return;var pk=$("pkpb").value;if(!pk){SB("Elige primero el picker del pedido y vuelve a subir el PDF.");return}
   await pdfLib();var d=await pdfjsLib.getDocument({data:new Uint8Array(e.target.result)}).promise,rows=[],rowsX=[];
   for(var pg=1;pg<=d.numPages;pg++){var tc=await(await d.getPage(pg)).getTextContent(),m=[];tc.items.forEach(function(it){if(!it.str.trim())return;var y=Math.round(it.transform[5]),rw=m.find(function(a){return Math.abs(a.y-y)<=2});if(!rw){rw={y:y,a:[]};m.push(rw)}rw.a.push({x:it.transform[4],s:it.str})});m.sort(function(a,b){return b.y-a.y});m.forEach(function(rw){var sa=rw.a.sort(function(a,b){return a.x-b.x});rows.push(sa.map(function(a){return a.s.trim()}).join(" ").replace(/\s+/g," ").trim());rowsX.push(sa)})}
@@ -1329,9 +1352,8 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileRead
    var nb2=ord2.filter(function(p){return!inM(p)}).sort();if(nb2.length){SB("No cargué la transferencia: "+nb2.length+" código(s) no están en el maestro de artículos: "+nb2.slice(0,30).join(", ")+".");return}
    var n2="TRF"+tn,nl2=n2.toLowerCase();if(Object.keys(PK).some(function(k){return String(PK[k].n).toLowerCase()==nl2})||Object.keys(RT).some(function(k){return String(RT[k].n).toLowerCase()==nl2})){SB("La transferencia "+n2+" ya existe, no se cargó.","bad");return}
    var up2=loc().slice(0,19),lib2=fe2&&hh2?fe2+"T"+hh2:(fe2?fe2+"T"+up2.slice(11,16):up2),id2="PK"+Date.now().toString(36).toUpperCase();
-   await retry(function(){return db.doc("picking/"+id2).set(rfz({n:n2,g:"",cl:dst,c:"",ad:org?("Origen: "+org):"",ct:trp,lib:lib2,f:fe2||lib2.slice(0,10),by:UID,t:up2,as:pk,src:"transfer",L:ord2.map(function(p){return{p:p,q:M2[p],ok:0}})}))});
-   say("Transferencia "+n2+" cargada: "+ord2.length+" código(s), "+sm2+" unidades · picker "+pkName(pk)+".","ok");ALR(true,"Transferencia "+n2+" cargada: "+ord2.length+" códigos, "+sm2+" unidades. Picker: "+pkName(pk)+".");
-   var tr2=0,iv2=setInterval(function(){tr2++;if(PK[id2]){clearInterval(iv2);try{pkSheet(id2)}catch(x){}}else if(tr2>12)clearInterval(iv2)},400);return
+   var data2=rfz({n:n2,g:"",cl:dst,c:"",ad:org?("Origen: "+org):"",ct:trp,lib:lib2,f:fe2||lib2.slice(0,10),by:UID,t:up2,as:pk,src:"transfer",L:ord2.map(function(p){return{p:p,q:M2[p],ok:0}})});
+   pkPendRender({path:"picking/"+id2,data:data2,title:"Transferencia "+n2,subtitle:"Origen: "+(org||"—")+" · Destino: "+dst+" · Picker: "+pkName(pk),checks:["Ítems leídos: "+ord2.length+" (numeración "+ni2+"/"+mx2+" completa)","Total leído: "+sm2+(tot2!=null?" · Total del documento: "+tot2+" ✓":"")],rows:ord2.map(function(p){return{p:p,d:pdesc(p),q:M2[p]}}),onSaved:function(){say("Transferencia "+n2+" cargada: "+ord2.length+" código(s), "+sm2+" unidades · picker "+pkName(pk)+".","ok");ALR(true,"Transferencia "+n2+" cargada: "+ord2.length+" códigos, "+sm2+" unidades. Picker: "+pkName(pk)+".");var tr2=0,iv2=setInterval(function(){tr2++;if(PK[id2]){clearInterval(iv2);try{pkSheet(id2)}catch(x){}}else if(tr2>12)clearInterval(iv2)},400)}});return
   }
   if(rows.some(function(s){return/Presupuesto\s*N?[°º]?\s*:/i.test(s)})){
    // Hay (al menos) dos plantillas distintas de "Presupuesto" en uso, con
@@ -1355,34 +1377,32 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileRead
     }else if(m3=s.match(/^\d+\s+(?:[A-Z]{1,4}\s+)?(\S+)\s+.+?\s+(\d+(?:[.,]\d+)?)\s+\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s*\$\s*$/)){
      c3=m3[1].toUpperCase();q3=Math.round(parseFloat(m3[2].replace(",",".")));
     }
-    if(c3&&q3>0&&c3!="T001"){if(!(c3 in M3)){M3[c3]=0;ord3.push(c3)}M3[c3]+=q3}
+    if(c3&&q3>0){if(!(c3 in M3)){M3[c3]=0;ord3.push(c3)}M3[c3]+=q3}
    });
    if(!n3||!cl3||!ord3.length){SB("No pude leer el presupuesto del PDF. Falta: "+[!n3?"número de presupuesto":"",!cl3?"cliente":"",!ord3.length?"líneas de productos":""].filter(Boolean).join(", ")+". Pásame ese PDF para ajustar la lectura.");return}
    var nb3=ord3.filter(function(p){return!inM(p)}).sort();if(nb3.length){SB("No cargué el presupuesto: "+nb3.length+" código(s) no están en el maestro de artículos: "+nb3.slice(0,30).join(", ")+".");return}
    var nl3=n3.toLowerCase();if(Object.keys(PK).some(function(k){return String(PK[k].n).toLowerCase()==nl3})||Object.keys(RT).some(function(k){return String(RT[k].n).toLowerCase()==nl3})){SB("El presupuesto "+n3+" ya existe, no se cargó.","bad");return}
    var up3=loc().slice(0,19),id3="PK"+Date.now().toString(36).toUpperCase(),lib3=fe3?fe3+"T"+up3.slice(11,16):up3,sm3=ord3.reduce(function(a,c){return a+M3[c]},0);
-   await retry(function(){return db.doc("picking/"+id3).set(rfz({n:n3,g:"",cl:cl3,c:"",ad:"",ct:"",lib:lib3,f:fe3||up3.slice(0,10),by:UID,t:up3,as:pk,src:"presupuesto",L:ord3.map(function(p){return{p:p,q:M3[p],ok:0}})}))});
-   say("Presupuesto "+n3+" cargado: "+ord3.length+" código(s), "+sm3+" unidades · picker "+pkName(pk)+".","ok");ALR(true,"Presupuesto "+n3+" cargado: "+ord3.length+" códigos, "+sm3+" unidades. Picker: "+pkName(pk)+".");
-   var tr3=0,iv3=setInterval(function(){tr3++;if(PK[id3]){clearInterval(iv3);try{pkSheet(id3)}catch(x){}}else if(tr3>12)clearInterval(iv3)},400);return
+   var data3=rfz({n:n3,g:"",cl:cl3,c:"",ad:"",ct:"",lib:lib3,f:fe3||up3.slice(0,10),by:UID,t:up3,as:pk,src:"presupuesto",L:ord3.map(function(p){return{p:p,q:M3[p],ok:0}})});
+   pkPendRender({path:"picking/"+id3,data:data3,title:"Presupuesto "+n3,subtitle:"Cliente: "+cl3+" · Picker: "+pkName(pk),checks:["Total leído: "+sm3+" unidades (este formato no trae un total del documento para cruzar — revisa bien las líneas)"],rows:ord3.map(function(p){return{p:p,d:pdesc(p),q:M3[p]}}),onSaved:function(){say("Presupuesto "+n3+" cargado: "+ord3.length+" código(s), "+sm3+" unidades · picker "+pkName(pk)+".","ok");ALR(true,"Presupuesto "+n3+" cargado: "+ord3.length+" códigos, "+sm3+" unidades. Picker: "+pkName(pk)+".");var tr3=0,iv3=setInterval(function(){tr3++;if(PK[id3]){clearInterval(iv3);try{pkSheet(id3)}catch(x){}}else if(tr3>12)clearInterval(iv3)},400)}});return
   }
   var n="",cl="",ad="",ct="",fe="",tp=0,M={},ord=[],pend=null,add=function(c,q){c=c.toUpperCase();q=Math.round(parseFloat(String(q).replace(",",".")));if(!(q>0))return;if(!(c in M)){M[c]=0;ord.push(c)}M[c]+=q};
   var xCant=null,xPrec=null;rows.forEach(function(s,ri){if(xCant==null&&rowsX[ri])rowsX[ri].forEach(function(it){var t=it.s.trim();if(/^Cant\.?$/i.test(t))xCant=it.x;if(/^Precio$/i.test(t))xPrec=it.x})});
-  var IT=[],nf=0,cand=0,SV=0;rows.forEach(function(s,ri){var m,tk=s.split(" ")[0];if(/^\d+\s+(?:\d{1,2}[\/-]\d{1,2}[\/-]\d{4}\s+)?[A-Z]{2,6}\s+\S/.test(s))cand++;if(m=s.match(/^\d+\s+(?:\d{1,2}[\/-]\d{1,2}[\/-]\d{4}\s+)?[A-Z]{2,6}\s+(\S+)\s+/)){
+  var IT=[],nf=0,cand=0;rows.forEach(function(s,ri){var m,tk=s.split(" ")[0];if(/^\d+\s+(?:\d{1,2}[\/-]\d{1,2}[\/-]\d{4}\s+)?[A-Z]{2,6}\s+\S/.test(s))cand++;if(m=s.match(/^\d+\s+(?:\d{1,2}[\/-]\d{1,2}[\/-]\d{4}\s+)?[A-Z]{2,6}\s+(\S+)\s+/)){
    var q=null;
    if(xCant!=null&&rowsX[ri]){var cq=rowsX[ri].filter(function(it){return it.x>=xCant-6&&(xPrec==null||it.x<xPrec-6)&&/^\d+(?:[.,]\d+)?$/.test(it.s.trim())});if(cq.length==1)q=cq[0].s.trim()}
    if(q==null){var m2=s.match(/^\d+\s+(?:\d{1,2}[\/-]\d{1,2}[\/-]\d{4}\s+)?[A-Z]{2,6}\s+\S+\s+.*\/\s+(\d+(?:[.,]\d+)?)(?:\s|$)/);if(m2)q=m2[1]}
-   if(q!=null){if(/^T001$/i.test(m[1])){SV+=Math.round(parseFloat(String(q).replace(",","."))||0)}else{IT.push({c:m[1],q:q,d:1})}nf++;return}
+   if(q!=null){IT.push({c:m[1],q:q,d:1});nf++;return}
   }if(IT.length){var ls=IT[IT.length-1];if(!ls.d){var ct=/^[A-Z0-9-]+$/.test(tk)&&(tk.charAt(0)=="-"||/-$/.test(ls.c))&&(s===tk||tk.charAt(0)=="-");if(ct){ls.c+=tk;if(s!==tk)ls.d=1;return}ls.d=1}}
    if(!n&&(m=s.match(/Pedido:\s*(\S+)/)))n=m[1];if(!fe&&(m=s.match(/Fecha:\s*(\d\d)-(\d\d)-(\d{4})/)))fe=m[3]+"-"+m[2]+"-"+m[1];if(!cl&&(m=s.match(/Cliente:\s*(.+?)(?:\s+(?:RUC|C[EÉ]DULA)\b|$)/)))cl=m[1];if(!ad&&(m=s.match(/Direcci[oó]n:\s*(.+?)\s+Tel[eé]fono:\s*(\S+)/))){ad=m[1];ct=m[2]}if(m=s.match(/TOTAL PARES\s+(\d+)/))tp=parseInt(m[1],10);
-   if((m=s.match(/^([A-Z]{1,5}-?\d*-?)\s+(\d+(?:[.,]\d+)?)(?:\s|$)/))&&(/\d/.test(m[1])||/-$/.test(m[1]))){if(/^T001$/i.test(m[1]))SV+=Math.round(parseFloat(m[2]));else IT.push({c:m[1],q:m[2]})}});IT.forEach(function(x){add(x.c,x.q)});if(cand!=nf){SB("No cargué el pedido: el PDF tiene "+cand+" línea(s) de producto y solo pude leer "+nf+". Pásame ese PDF para ajustar la lectura.");return}
+   if((m=s.match(/^([A-Z]{1,5}-?\d*-?)\s+(\d+(?:[.,]\d+)?)(?:\s|$)/))&&(/\d/.test(m[1])||/-$/.test(m[1]))){IT.push({c:m[1],q:m[2]})}});IT.forEach(function(x){add(x.c,x.q)});if(cand!=nf){SB("No cargué el pedido: el PDF tiene "+cand+" línea(s) de producto y solo pude leer "+nf+". Pásame ese PDF para ajustar la lectura.");return}
   if(!n||!cl||!ord.length){SB("No pude leer el pedido del PDF. Falta: "+[!n?"número de pedido":"",!cl?"cliente":"",!ord.length?"líneas de productos":""].filter(Boolean).join(", ")+". Pásame ese PDF para ajustar la lectura.");return}
-  var sm=ord.reduce(function(a,c){return a+M[c]},0);if(tp&&tp!=sm+SV){SB("El total leído ("+sm+") no coincide con TOTAL PARES del PDF ("+tp+"). No cargué el pedido.");return}
+  var sm=ord.reduce(function(a,c){return a+M[c]},0);if(tp&&tp!=sm){SB("El total leído ("+sm+") no coincide con TOTAL PARES del PDF ("+tp+"). No cargué el pedido.");return}
   var nb=ord.filter(function(p){return!inM(p)}).sort();if(nb.length){SB("No cargué el pedido: "+nb.length+" código(s) no están en el maestro de artículos: "+nb.slice(0,30).join(", ")+".");return}
   var nl=n.toLowerCase();if(Object.keys(PK).some(function(k){return String(PK[k].n).toLowerCase()==nl})||Object.keys(RT).some(function(k){return String(RT[k].n).toLowerCase()==nl})){SB("El pedido "+n+" ya existe, no se cargó.","bad");return}
   var cm=ad.match(/([A-ZÁÉÍÓÚÑ ]+?)\s*\([^)]*\)\s*$/),up=loc().slice(0,19),id="PK"+Date.now().toString(36).toUpperCase(),lib=fe?fe+"T"+up.slice(11,16):up;
-  await retry(function(){return db.doc("picking/"+id).set(rfz({n:n,g:"",cl:cl,c:cm?cm[1].trim():"",ad:ad,ct:ct,lib:lib,f:fe||up.slice(0,10),by:UID,t:up,as:pk,src:"pdf",L:ord.map(function(p){return{p:p,q:M[p],ok:0}})}))});
-  say("Pedido "+n+" cargado: "+ord.length+" código(s), "+sm+" unidades · picker "+pkName(pk)+".","ok");ALR(true,"Pedido "+n+" cargado: "+ord.length+" códigos, "+sm+" unidades. Picker: "+pkName(pk)+".");
-  var tr=0,iv=setInterval(function(){tr++;if(PK[id]){clearInterval(iv);try{pkSheet(id)}catch(x){}}else if(tr>12)clearInterval(iv)},400)})};r.readAsArrayBuffer(f);this.value=""};
+  var data1=rfz({n:n,g:"",cl:cl,c:cm?cm[1].trim():"",ad:ad,ct:ct,lib:lib,f:fe||up.slice(0,10),by:UID,t:up,as:pk,src:"pdf",L:ord.map(function(p){return{p:p,q:M[p],ok:0}})});
+  pkPendRender({path:"picking/"+id,data:data1,title:"Pedido "+n,subtitle:"Cliente: "+cl+" · Picker: "+pkName(pk),checks:["Total leído: "+sm+(tp?" · TOTAL PARES del documento: "+tp+" ✓":"")],rows:ord.map(function(p){return{p:p,d:pdesc(p),q:M[p]}}),onSaved:function(){say("Pedido "+n+" cargado: "+ord.length+" código(s), "+sm+" unidades · picker "+pkName(pk)+".","ok");ALR(true,"Pedido "+n+" cargado: "+ord.length+" códigos, "+sm+" unidades. Picker: "+pkName(pk)+".");var tr=0,iv=setInterval(function(){tr++;if(PK[id]){clearInterval(iv);try{pkSheet(id)}catch(x){}}else if(tr>12)clearInterval(iv)},400)}})})};r.readAsArrayBuffer(f);this.value=""};
 $("pkl").onchange=function(e){var t=e.target;
  if(t.classList.contains("pkby")){PKBY[t.dataset.id+"|"+t.dataset.i]=t.value;return}
  if(t.classList.contains("pkhr")){PKHR[t.dataset.id+"|"+t.dataset.i]=t.value;return}
