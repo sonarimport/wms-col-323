@@ -29,7 +29,8 @@ import {
   query,
   orderBy,
   limit,
-  where
+  where,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 var $ = function (id) { return document.getElementById(id); };
@@ -129,7 +130,27 @@ function wrapCollectionRef(collRef, constraints) {
 function makeDbShim() {
   return {
     doc: function (path) { return wrapDocRef(doc(firestore, path)); },
-    collection: function (path) { return wrapCollectionRef(collection(firestore, path)); }
+    collection: function (path) { return wrapCollectionRef(collection(firestore, path)); },
+    // Lectura+escritura atómica para evitar que dos personas "ganen" el
+    // mismo cambio en una carrera (ej.: dos pickers tomando el mismo pedido
+    // a la vez). `updater(data, exists)` recibe el documento actual ya
+    // decodificado (o null si no existe) y debe devolver el documento
+    // COMPLETO a guardar, o false/null/undefined para abortar sin escribir
+    // (ej.: alguien más ya lo tomó). Firestore reintenta la transacción
+    // sola si hay conflicto de verdad; esta función solo expone eso con la
+    // misma forma (encode/decode) que el resto de "db".
+    transact: function (path, updater) {
+      return runTransaction(firestore, function (tx) {
+        var ref = doc(firestore, path);
+        return tx.get(ref).then(function (snap) {
+          var cur = snap.exists() ? decodeFromFirestore(snap.data()) : null;
+          var next = updater(cur, snap.exists());
+          if (next === false || next === undefined || next === null) return null;
+          tx.set(ref, encodeForFirestore(next));
+          return next;
+        });
+      });
+    }
   };
 }
 
@@ -207,7 +228,7 @@ window.claude = {
 
 // ---------------------------------------------------------------------------
 // Pantallas: login / sin-rol-asignado / app. Solo una está visible a la vez.
-var ROLE_LABELS = { admin: "Administrador", sup: "Supervisor", ga: "Gerente administrativo", gg: "Gerente general", pick: "Picker" };
+var ROLE_LABELS = { admin: "Administrador", sup: "Supervisor", sup_mp: "Supervisor (solo materias primas)", ga: "Gerente administrativo", gg: "Gerente general", pick: "Picker" };
 
 function showOnly(which) {
   var login = $("login-screen"), noRole = $("no-role-screen"), root = $("app-root");
@@ -271,6 +292,26 @@ if (loginForgotBtn) {
     }).finally(function () {
       loginForgotBtn.disabled = false;
     });
+  });
+}
+
+// Mostrar/ocultar la contraseña del login con el ícono de ojo clásico, para
+// que cualquier usuario (no solo administrador) pueda verificar lo que
+// escribió antes de enviarlo, u ocultarla de nuevo si lo prefiere.
+var EYE_OPEN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>';
+var EYE_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.64 21.64 0 0 1 5.06-6.06M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.64 21.64 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+var loginPassInput = $("loginPassword");
+var loginPassToggle = $("loginPassToggle");
+if (loginPassInput && loginPassToggle) {
+  loginPassToggle.innerHTML = EYE_OPEN;
+  loginPassToggle.addEventListener("click", function () {
+    var show = loginPassInput.type === "password";
+    loginPassInput.type = show ? "text" : "password";
+    loginPassToggle.innerHTML = show ? EYE_OFF : EYE_OPEN;
+    var label = show ? "Ocultar contraseña" : "Mostrar contraseña";
+    loginPassToggle.setAttribute("aria-label", label);
+    loginPassToggle.title = label;
+    loginPassInput.focus();
   });
 }
 
