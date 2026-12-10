@@ -1488,10 +1488,10 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.
     // que sí se lograron leer bien (nf3), se rechaza la carga — así una
     // línea con formato raro ya no se pierde en silencio.
     var firstTok=s.split(" ")[0];
-    if(!TOTWORD.test(firstTok)&&(/\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?%\s+\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s*$/.test(s)||/\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s*\$\s*$/.test(s)))cand3++;
+    if(!TOTWORD.test(firstTok)&&(/\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?%\s+\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s*$/.test(s)||/\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s+(?:\d+(?:[.,]\d+)?\s*%\s+)?\d+(?:[.,]\d+)?\s*\$\s*$/.test(s)))cand3++;
     if(m3=s.match(/^(\S+)\s+.+?\s+(\d+(?:[.,]\d+)?)\s+\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?%\s+\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s*$/)){
      c3=m3[1].toUpperCase();q3=Math.round(parseFloat(m3[2].replace(",",".")));
-    }else if(m3=s.match(/^\d+\s+(?:[A-Z]{1,4}\s+)?(\S+)\s+.+?\s+(\d+(?:[.,]\d+)?)\s+\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s*\$\s*$/)){
+    }else if(m3=s.match(/^\d+\s+(?:[A-Z]{1,4}\s+)?(\S+)\s+.+?\s+(\d+(?:[.,]\d+)?)\s+\d+(?:[.,]\d+)?\s+(?:\d+(?:[.,]\d+)?\s*%\s+)?\d+(?:[.,]\d+)?\s*\$\s*$/)){
      c3=m3[1].toUpperCase();q3=Math.round(parseFloat(m3[2].replace(",",".")));
     }
     if(c3&&q3>0){if(!(c3 in M3)){M3[c3]=0;ord3.push(c3)}M3[c3]+=q3;nf3++}
