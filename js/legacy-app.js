@@ -576,16 +576,22 @@ async function pkFaltXlsx(){var hoy=loc().slice(0,10),head=["Pedido","Cliente","
  if(rows.length==1){say("No hay líneas pendientes por falta de stock en este momento.","ok");return}
  var wb=XLSX.utils.book_new(),w=XLSX.utils.aoa_to_sheet(rows);w["!cols"]=[{wch:10},{wch:22},{wch:14},{wch:16},{wch:11},{wch:10},{wch:30},{wch:9},{wch:12},{wch:10},{wch:12},{wch:8},{wch:22}];
  XLSX.utils.book_append_sheet(wb,w,"Falta stock");await dlx("Pedidos_pendientes_por_falta_de_stock_"+hoy+".xlsx",wb)}
-async function pkPoolXlsx(){var hoy=loc().slice(0,10),head=["Pedido","Guía","Cliente","Ciudad","Cargado","Líneas sin tomar","Líneas totales","Unidades sin tomar","Unidades pedidas (total)"],rows=[];
- Object.keys(PK).forEach(function(id){var o=PK[id];if(o.fin)return;var L=o.L||[],np=0,up=0,tq=0;
-  L.forEach(function(x){tq+=x.q;if(!x.ok&&lasl(o,x).length==0){np++;up+=x.q-(x.d||0)}});
+async function pkPoolXlsx(){var hoy=loc().slice(0,10),head=["Pedido","Guía","Cliente","Ciudad","Cargado","Líneas sin tomar","Líneas totales","Unidades sin tomar","Unidades pedidas (total)"],rows=[],
+ dhead=["Pedido","Guía","Cliente","Ciudad","Cargado","Días abierto","Código","Descripción","Cantidad pedida","Ya despachada","Pendiente por tomar"],drows=[];
+ Object.keys(PK).forEach(function(id){var o=PK[id];if(o.fin)return;var L=o.L||[],np=0,up=0,tq=0,dias=Math.max(0,Math.round((Date.parse(hoy)-Date.parse((o.t||hoy).slice(0,10)))/86400000));
+  L.forEach(function(x){tq+=x.q;if(!x.ok&&lasl(o,x).length==0){np++;var disp=x.d||0,rem=x.q-disp;up+=rem;
+   drows.push({r:[o.n,o.g||"",o.cl||"",o.c||"",(o.t||"").replace("T"," ").slice(0,16),dias,x.p,(PROD[x.p]||[{d:""}])[0].d,x.q,disp,rem],t:o.t||""})}});
   if(!np)return;
   rows.push({r:[o.n,o.g||"",o.cl||"",o.c||"",(o.t||"").replace("T"," ").slice(0,16),np,L.length,up,tq],t:o.t||""})});
  if(!rows.length){say("No hay pedidos pendientes por tomar en este momento.","ok");return}
- rows.sort(function(a,b){return cmp(a.t,b.t)});
+ rows.sort(function(a,b){return cmp(a.t,b.t)});drows.sort(function(a,b){return cmp(a.t,b.t)});
  var wb=XLSX.utils.book_new(),w=XLSX.utils.aoa_to_sheet([head].concat(rows.map(function(x){return x.r})));
  w["!cols"]=[{wch:14},{wch:12},{wch:26},{wch:14},{wch:16},{wch:14},{wch:12},{wch:14},{wch:18}];
- XLSX.utils.book_append_sheet(wb,w,"Pendientes por tomar");await dlx("Pedidos_pendientes_por_tomar_"+hoy+".xlsx",wb)}
+ XLSX.utils.book_append_sheet(wb,w,"Resumen por pedido");
+ var w2=XLSX.utils.aoa_to_sheet([dhead].concat(drows.map(function(x){return x.r})));
+ w2["!cols"]=[{wch:14},{wch:12},{wch:26},{wch:14},{wch:16},{wch:11},{wch:10},{wch:30},{wch:14},{wch:14},{wch:16}];
+ XLSX.utils.book_append_sheet(wb,w2,"Detalle por línea");
+ await dlx("Pedidos_pendientes_por_tomar_"+hoy+".xlsx",wb)}
 async function exportX(){var wb=XLSX.utils.book_new(),a=[["Ubicación","Código","Descripción","Lote","F. elaboración","F. caducidad","Stock","Status de días disponibles"]].concat(LINES.concat(pakLines()).map(function(x){return[x.u,x.p,x.d,x.l,ser(x.e),ser(x.f),x.q,diasSt(x.f)]})),w=XLSX.utils.aoa_to_sheet(a);
  for(var r=2;r<=a.length;r++)["E","F"].forEach(function(c){var z=w[c+r];if(z&&z.v!=="")z.z="dd/mm/yyyy"});XLSX.utils.book_append_sheet(wb,w,"Inventario");
  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Código","Sección","Columna","Nivel","m3","Estado"]].concat(GRD().map(function(x){return[x.c,x.s,p2(x.k),p2(x.n),x.m,x.b?"Inactiva":"Activa"]}))),"Ubicaciones");
