@@ -1209,7 +1209,7 @@ function pkMin(a,b){var x=Date.parse(a+":00Z"),y=Date.parse(b+":00Z");return isN
 function rkey2(u){var m=/^([A-Z])/.exec(String(u||"").toUpperCase()),k=rkey(u);if(!m||k>=8e9)return k;return(25-(m[1].charCodeAt(0)-65))*1e6+(k%1e6)}
 function pkLib(o){return"Hora de carga: "+(o.t?fdt(o.t):(o.lib?fdt(o.lib):"—"))}
 async function pkSheet(id){var o=PK[id];if(!o)return;if(!window.jspdf){say("No se pudo cargar el generador de PDF.","bad");return}
- var isPre=o.src=="presupuesto";
+ var isPre=o.src=="presupuesto"||!!(o.ruc||o.tot!=null);
  var J=new window.jspdf.jsPDF({orientation:"portrait",unit:"pt",format:"a4"}),pk=asl(o).slice();(o.L||[]).forEach(function(x){asl(x).forEach(function(u){if(pk.indexOf(u)<0)pk.push(u)})});var sec=pk.length?pk:[""],n=0;
  sec.forEach(function(u,k){var R=[],tu=0,tw=0;(o.L||[]).forEach(function(x){if(x.ok)return;var a=lasl(o,x);if(u&&a.length&&a.indexOf(u)<0)return;var sh=asl(x).length>1,rm=x.q-(x.P||[]).reduce(function(t,y){return t+y.q},0),al=alloc(x.p,rm,false);
    R.push({u:al.t.length?al.t[0].l.u:"~",r:[al.t.length?al.t.map(function(r){return r.l.u+" ("+r.q+")"}).join("\n"):"SIN STOCK",pdfT(x.p),pdfT(((PROD[x.p]||[{d:""}])[0].d)||(typeof pdesc==="function"?pdesc(x.p):"")||""),al.t.length?al.t.map(function(r){return pdfT(r.l.l||"—")}).join("\n"):"",al.t.length?al.t.map(function(r){return r.l.f?fmt(r.l.f):"—"}).join("\n"):"",sh?rm+" (comp.)":String(rm),"",""]});tu+=rm;tw+=pwt(x.p)*rm});
@@ -1221,7 +1221,7 @@ async function pkSheet(id){var o=PK[id];if(!o)return;if(!window.jspdf){say("No s
   var yy=44;J.setFont("helvetica","bold");J.setFontSize(16);J.text("Hoja de picking · Pedido "+pdfT(o.n),40,yy);J.setFont("helvetica","normal");J.setFontSize(10);
   if(isPre){yy+=15;J.setFontSize(8);J.setTextColor(110);J.text("SOÑARIMPORT S.A.  ·  RUC: 1792325072001  ·  AV. DE LOS EUCALIPTOS E3-77 Y DE LOS CIPRESES, QUITO",40,yy);J.setTextColor(0);J.setFontSize(10)}
   yy+=18;
-  if(isPre){var clL=J.splitTextToSize("Cliente: "+pdfT(o.cl)+(o.ruc?"   RUC: "+pdfT(o.ruc):"")+"   Presupuesto N°: "+pdfT(o.n)+"   Fecha: "+fmt(o.f),515);J.text(clL,40,yy);yy+=(clL.length-1)*14;
+  if(isPre){var clL=J.splitTextToSize("Cliente: "+pdfT(o.cl)+(o.ruc?"   RUC: "+pdfT(o.ruc):"")+"   "+pdfT(o.doclabel||"Presupuesto")+" N°: "+pdfT(o.n)+"   Fecha: "+fmt(o.f),515);J.text(clL,40,yy);yy+=(clL.length-1)*14;
    if(o.dir||o.tel){yy+=14;var dtL=J.splitTextToSize((o.dir?"Dirección: "+pdfT(o.dir):"")+(o.dir&&o.tel?"   ":"")+(o.tel?"Teléfono: "+pdfT(o.tel):""),515);J.text(dtL,40,yy);yy+=(dtL.length-1)*14}
   }else{J.text("Cliente: "+pdfT(o.cl)+"   Ciudad: "+pdfT(o.c)+"   Guía: "+pdfT(o.g||"—"),40,yy)}
   yy+=16;J.text("Picker: "+(u?pdfT(pkName(u)):"______________________________")+"      Fecha: "+fmt(o.f)+"      Líneas: "+R.length+"   Unidades: "+tu,40,yy);
@@ -1238,7 +1238,7 @@ async function pkSheet(id){var o=PK[id];if(!o)return;if(!window.jspdf){say("No s
  var dl=await claude.use("downloads");if(!dl){say("La descarga no está disponible en esta vista.","bad");return}
  try{await dl.save({filename:"Hoja_picking_"+String(o.n).replace(/[^\w-]/g,"_")+".pdf",data:J.output("arraybuffer")});say("Hoja de picking lista: "+n+" picker(s).","ok")}catch(e){say("Descarga cancelada.")}}
 async function pkXlsx(id){var o=PK[id];if(!o)return;if(!window.ExcelJS){say("No se pudo cargar el generador de Excel.","bad");return}
- var isPre=o.src=="presupuesto";
+ var isPre=o.src=="presupuesto"||!!(o.ruc||o.tot!=null);
  var pk=asl(o).slice();(o.L||[]).forEach(function(x){asl(x).forEach(function(u){if(pk.indexOf(u)<0)pk.push(u)})});var sec=pk.length?pk:[""],P=[],cod={};
  sec.forEach(function(u){var R=[],tu=0,tw=0;(o.L||[]).forEach(function(x){if(x.ok)return;var a=lasl(o,x);if(u&&a.length&&a.indexOf(u)<0)return;var sh=asl(x).length>1,rm=x.q-(x.P||[]).reduce(function(t,y){return t+y.q},0),al=alloc(x.p,rm,false);cod[x.p]=1;
   R.push({u:al.t.length?al.t[0].l.u:"~",p:x.p,r:[al.t.length?al.t.map(function(r){return r.l.u+" ("+r.q+")"}).join("\n"):"SIN STOCK","",pdfT(x.p),pdfT((PROD[x.p]||[{d:""}])[0].d),al.t.length?al.t.map(function(r){return pdfT(r.l.l||"—")}).join("\n"):"",al.t.length?al.t.map(function(r){return r.l.f?fmt(r.l.f):"—"}).join("\n"):"",sh?rm+" (comp.)":rm,"","",""]});tu+=rm;tw+=pwt(x.p)*rm});
@@ -1254,7 +1254,7 @@ async function pkXlsx(id){var o=PK[id];if(!o)return;if(!window.ExcelJS){say("No 
   var rr=1;ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value="Hoja de picking · Pedido "+pdfT(o.n);ws.getCell("A"+rr).font={bold:true,size:16};
   if(isPre){rr++;ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value="SOÑARIMPORT S.A.  ·  RUC: 1792325072001  ·  AV. DE LOS EUCALIPTOS E3-77 Y DE LOS CIPRESES, QUITO";ws.getCell("A"+rr).font={italic:true,size:9,color:{argb:"FF666666"}}}
   rr++;
-  if(isPre){ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value="Cliente: "+pdfT(o.cl)+(o.ruc?"   RUC: "+pdfT(o.ruc):"")+"   Presupuesto N°: "+pdfT(o.n)+"   Fecha: "+fmt(o.f);ws.getCell("A"+rr).alignment={wrapText:true};
+  if(isPre){ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value="Cliente: "+pdfT(o.cl)+(o.ruc?"   RUC: "+pdfT(o.ruc):"")+"   "+pdfT(o.doclabel||"Presupuesto")+" N°: "+pdfT(o.n)+"   Fecha: "+fmt(o.f);ws.getCell("A"+rr).alignment={wrapText:true};
    if(o.dir||o.tel){rr++;ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value=(o.dir?"Dirección: "+pdfT(o.dir):"")+(o.dir&&o.tel?"   ":"")+(o.tel?"Teléfono: "+pdfT(o.tel):"");ws.getCell("A"+rr).alignment={wrapText:true}}
   }else{ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value="Cliente: "+pdfT(o.cl)+"   Ciudad: "+pdfT(o.c)+(o.g?"   Guía: "+pdfT(o.g):"")}
   rr++;ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value="Picker: "+(g.u?pdfT(pkName(g.u)):"______________________________")+"      Fecha: "+fmt(loc().slice(0,10))+"      Líneas: "+g.R.length+"   Unidades: "+g.tu;
@@ -1598,7 +1598,7 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.
    var data3=rfz({n:n3,g:"",cl:cl3,c:"",ad:"",ct:"",ruc:ruc3,dir:dir3,tel:tel3,tot:total3,lib:lib3,f:fe3||up3.slice(0,10),by:UID,t:up3,as:pk,src:"presupuesto",L:ord3.map(function(p){return{p:p,q:M3[p],ok:0,pu:PU3[p]!=null?PU3[p]:null,dto:DTO3[p]!=null?DTO3[p]:null,iva:IVA3[p]!=null?IVA3[p]:null,imp:IMP3[p]!=null?IMP3[p]:null}})});
    pkPendRender({pdfUrl:pdfUrl,path:"picking/"+id3,data:data3,title:"Presupuesto "+n3,subtitle:"Cliente: "+cl3+" · Picker: "+pkName(pk),checks:["Total leído: "+sm3+" unidades (este formato no trae un total del documento para cruzar — revisa bien las líneas)"],rows:ord3.map(function(p){return{p:p,d:pdesc(p),q:M3[p]}}),onSaved:function(){say("Presupuesto "+n3+" cargado: "+ord3.length+" código(s), "+sm3+" unidades · picker "+pkName(pk)+".","ok");ALR(true,"Presupuesto "+n3+" cargado: "+ord3.length+" códigos, "+sm3+" unidades. Picker: "+pkName(pk)+".");var tr3=0,iv3=setInterval(function(){tr3++;if(PK[id3]){clearInterval(iv3);try{pkSheet(id3)}catch(x){}}else if(tr3>12)clearInterval(iv3)},400)}});return
   }
-  var n="",cl="",ad="",ct="",fe="",tp=0,M={},ord=[],pend=null,add=function(c,q){c=c.toUpperCase();q=Math.round(parseFloat(String(q).replace(",",".")));if(!(q>0))return;if(!(c in M)){M[c]=0;ord.push(c)}M[c]+=q};
+  var n="",cl="",ad="",ct="",fe="",tp=0,ruc="",tot=null,M={},ord=[],pend=null,add=function(c,q){c=c.toUpperCase();q=Math.round(parseFloat(String(q).replace(",",".")));if(!(q>0))return;if(!(c in M)){M[c]=0;ord.push(c)}M[c]+=q};
   // Captura textual del cuadro "OBSERVACIONES" del PDF (notas del equipo de ventas, ej. "FS-0761
   // VER QUE NO ESTEN RAYADOS"). No se intenta vincular cada nota a su línea: se muestra completa,
   // tal cual viene, como aviso general del pedido (vista previa, hoja de picking y pantalla).
@@ -1615,6 +1615,13 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.
    if(q!=null){IT.push({c:m[1],q:q,d:1});nf++;return}
   }if(IT.length){var ls=IT[IT.length-1];if(!ls.d){var ct=/^[A-Z0-9-]+$/.test(tk)&&(tk.charAt(0)=="-"||/-$/.test(ls.c))&&(s===tk||tk.charAt(0)=="-");if(ct){ls.c+=tk;if(s!==tk)ls.d=1;return}ls.d=1}}
    if(!n&&(m=s.match(/Pedido:\s*(\S+)/)))n=m[1];if(!fe&&(m=s.match(/Fecha:\s*(\d\d)-(\d\d)-(\d{4})/)))fe=m[3]+"-"+m[2]+"-"+m[1];if(!cl&&(m=s.match(/Cliente:\s*(.+?)(?:\s+(?:RUC|C[EÉ]DULA)\b|$)/)))cl=m[1];if(!ad&&(m=s.match(/Direcci[oó]n:\s*(.+?)\s+Tel[eé]fono:\s*(\S+)/))){ad=m[1];ct=m[2]}if(m=s.match(/TOTAL PARES\s+(\d+)/))tp=parseInt(m[1],10);
+   // Encabezado adicional cuando el PDF trae RUC del cliente y un total con IVA
+   // (plantilla "Pedido" con tabla Precio/Importe): se usa el mismo tratamiento
+   // de encabezado "enriquecido" que Presupuesto/Proforma (ver isPre en pkSheet/
+   // pkXlsx). El RUC de Soñarimport ("CI/RUC") nunca se confunde con el del
+   // cliente porque se exige que "cl" ya se haya capturado antes.
+   if(!ruc&&cl&&!/CI\/RUC/i.test(s)&&(m=s.match(/\bRUC:\s*(\S+)/i)))ruc=m[1];
+   if(tot==null&&(m=s.match(/^\d+\/\d+\s+[\d.,]+\s*\$\s+[\d.,]+\s*\$\s+([\d.,]+)\s*\$\s*$/)))tot=parseFloat(m[1].replace(",","."));
    if((m=s.match(/^([A-Z]{1,5}-?\d*-?)\s+(\d+(?:[.,]\d+)?)(?:\s|$)/))&&(/\d/.test(m[1])||/-$/.test(m[1]))){IT.push({c:m[1],q:m[2]})}});IT.forEach(function(x){add(x.c,x.q)});if(cand!=nf){SB("No cargué el pedido: el PDF tiene "+cand+" línea(s) de producto y solo pude leer "+nf+". Pásame ese PDF para ajustar la lectura.");return}
   if(!n||!cl||!ord.length){SB("No pude leer el pedido del PDF. Falta: "+[!n?"número de pedido":"",!cl?"cliente":"",!ord.length?"líneas de productos":""].filter(Boolean).join(", ")+". Pásame ese PDF para ajustar la lectura.");return}
   var sm=ord.reduce(function(a,c){return a+M[c]},0);if(tp&&tp!=sm){SB("El total leído ("+sm+") no coincide con TOTAL PARES del PDF ("+tp+"). No cargué el pedido.");return}
@@ -1624,14 +1631,14 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.
   if(!exId1&&Object.keys(PK).some(function(k){return pkNrm(PK[k].n)==pkNrm(n)})){SB("El pedido "+n+" ya existe y está finalizado; no se puede actualizar.","bad");return}
   var cm=ad.match(/([A-ZÁÉÍÓÚÑ ]+?)\s*\([^)]*\)\s*$/),up=loc().slice(0,19),lib=fe?fe+"T"+up.slice(11,16):up;
   if(exId1){
-   var old1b=PK[exId1],mg1=pkMerge(old1b,ord,M),data1m=Object.assign({},old1b,{cl:cl,c:cm?cm[1].trim():old1b.c,ad:ad||old1b.ad,ct:ct||old1b.ct,f:fe||old1b.f,L:mg1.L,ob:ob||old1b.ob,upd:{by:UID,t:up}});
+   var old1b=PK[exId1],mg1=pkMerge(old1b,ord,M),data1m=Object.assign({},old1b,{cl:cl,c:cm?cm[1].trim():old1b.c,ad:ad||old1b.ad,ct:ct||old1b.ct,dir:ad||old1b.dir,tel:ct||old1b.tel,ruc:ruc||old1b.ruc||"",tot:tot!=null?tot:(old1b.tot!=null?old1b.tot:null),doclabel:"Pedido",f:fe||old1b.f,L:mg1.L,ob:ob||old1b.ob,upd:{by:UID,t:up}});
    var warn1=[];if(ob)warn1.push("📋 Observaciones del documento: "+ob.replace(/\n/g," · "));if(mg1.diff.conflict.length)warn1.push("⚠️ Conflicto en "+mg1.diff.conflict.length+" código(s): el documento nuevo pide MENOS de lo ya despachado — revisa manualmente: "+mg1.diff.conflict.map(function(c){return c.p+" (despachado "+c.dispatched+", ahora "+c.now+")"}).join(", "));
    if(mg1.diff.dropped.length)warn1.push("⚠️ "+mg1.diff.dropped.length+" código(s) ya despachado(s) que ya no están en la nueva versión: "+mg1.diff.dropped.map(function(d){return d.p+" (×"+d.q+")"}).join(", ")+" — si corresponde, regresa el excedente físicamente y ajusta la ubicación.");
    warn1.push("Se mantienen intactas "+mg1.diff.locked.length+" línea(s) ya despachada(s); se actualizan "+mg1.diff.updated.length+" pendiente(s); se agregan "+mg1.diff.added.length+" nueva(s); "+mg1.diff.complement.length+" complemento(s) por línea ya cerrada.");
    pkPendRender({pdfUrl:pdfUrl,path:"picking/"+exId1,data:data1m,title:"Actualizar pedido "+n+" (reemplaza versión anterior)",subtitle:"Cliente: "+cl+" · Picker: "+pkName(pk),checks:warn1,rows:mg1.L.map(function(x){return{p:x.p,d:pdesc(x.p),q:x.q,s:pkRowStat(x)}}),onSaved:function(){say("Pedido "+n+" actualizado a la nueva versión.","ok");ALR(true,"Pedido "+n+" actualizado a nueva versión del documento.");var tr=0,iv=setInterval(function(){tr++;if(PK[exId1]){clearInterval(iv);try{pkSheet(exId1)}catch(x){}}else if(tr>12)clearInterval(iv)},400)}});return
   }
   var id="PK"+Date.now().toString(36).toUpperCase();
-  var data1=rfz({n:n,g:"",cl:cl,c:cm?cm[1].trim():"",ad:ad,ct:ct,lib:lib,f:fe||up.slice(0,10),by:UID,t:up,as:pk,src:"pdf",ob:ob,L:ord.map(function(p){return{p:p,q:M[p],ok:0}})});
+  var data1=rfz({n:n,g:"",cl:cl,c:cm?cm[1].trim():"",ad:ad,ct:ct,dir:ad,tel:ct,ruc:ruc,tot:tot,doclabel:"Pedido",lib:lib,f:fe||up.slice(0,10),by:UID,t:up,as:pk,src:"pdf",ob:ob,L:ord.map(function(p){return{p:p,q:M[p],ok:0}})});
   pkPendRender({pdfUrl:pdfUrl,path:"picking/"+id,data:data1,title:"Pedido "+n,subtitle:"Cliente: "+cl+" · Picker: "+pkName(pk),checks:["Total leído: "+sm+(tp?" · TOTAL PARES del documento: "+tp+" ✓":"")].concat(ob?["📋 Observaciones del documento: "+ob.replace(/\n/g," · ")]:[]),rows:ord.map(function(p){return{p:p,d:pdesc(p),q:M[p]}}),onSaved:function(){say("Pedido "+n+" cargado: "+ord.length+" código(s), "+sm+" unidades · picker "+pkName(pk)+".","ok");ALR(true,"Pedido "+n+" cargado: "+ord.length+" códigos, "+sm+" unidades. Picker: "+pkName(pk)+".");var tr=0,iv=setInterval(function(){tr++;if(PK[id]){clearInterval(iv);try{pkSheet(id)}catch(x){}}else if(tr>12)clearInterval(iv)},400)}})})};r.readAsArrayBuffer(f);this.value=""};
 $("pkl").onchange=function(e){var t=e.target;
  if(t.classList.contains("pkasgs")){PKAS[t.dataset.id]=t.value;return}
