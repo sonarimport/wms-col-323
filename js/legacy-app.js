@@ -1209,43 +1209,66 @@ function pkMin(a,b){var x=Date.parse(a+":00Z"),y=Date.parse(b+":00Z");return isN
 function rkey2(u){var m=/^([A-Z])/.exec(String(u||"").toUpperCase()),k=rkey(u);if(!m||k>=8e9)return k;return(25-(m[1].charCodeAt(0)-65))*1e6+(k%1e6)}
 function pkLib(o){return"Hora de carga: "+(o.t?fdt(o.t):(o.lib?fdt(o.lib):"—"))}
 async function pkSheet(id){var o=PK[id];if(!o)return;if(!window.jspdf){say("No se pudo cargar el generador de PDF.","bad");return}
+ var isPre=o.src=="presupuesto";
  var J=new window.jspdf.jsPDF({orientation:"portrait",unit:"pt",format:"a4"}),pk=asl(o).slice();(o.L||[]).forEach(function(x){asl(x).forEach(function(u){if(pk.indexOf(u)<0)pk.push(u)})});var sec=pk.length?pk:[""],n=0;
- sec.forEach(function(u,k){var R=[],tu=0;(o.L||[]).forEach(function(x){if(x.ok)return;var a=lasl(o,x);if(u&&a.length&&a.indexOf(u)<0)return;var sh=asl(x).length>1,rm=x.q-(x.P||[]).reduce(function(t,y){return t+y.q},0),al=alloc(x.p,rm,false);
-   R.push({u:al.t.length?al.t[0].l.u:"~",r:[al.t.length?al.t.map(function(r){return r.l.u+" ("+r.q+")"}).join("\n"):"SIN STOCK",pdfT(x.p),pdfT(((PROD[x.p]||[{d:""}])[0].d)||(typeof pdesc==="function"?pdesc(x.p):"")||""),al.t.map(function(r){return pdfT(r.l.l||"")+(r.l.f?"  cad. "+fmt(r.l.f):"")}).join("\n"),sh?rm+" (comp.)":String(rm),"",""]});tu+=rm});
+ sec.forEach(function(u,k){var R=[],tu=0,tw=0;(o.L||[]).forEach(function(x){if(x.ok)return;var a=lasl(o,x);if(u&&a.length&&a.indexOf(u)<0)return;var sh=asl(x).length>1,rm=x.q-(x.P||[]).reduce(function(t,y){return t+y.q},0),al=alloc(x.p,rm,false);
+   R.push({u:al.t.length?al.t[0].l.u:"~",r:[al.t.length?al.t.map(function(r){return r.l.u+" ("+r.q+")"}).join("\n"):"SIN STOCK",pdfT(x.p),pdfT(((PROD[x.p]||[{d:""}])[0].d)||(typeof pdesc==="function"?pdesc(x.p):"")||""),al.t.length?al.t.map(function(r){return pdfT(r.l.l||"—")}).join("\n"):"",al.t.length?al.t.map(function(r){return r.l.f?fmt(r.l.f):"—"}).join("\n"):"",sh?rm+" (comp.)":String(rm),"",""]});tu+=rm;tw+=pwt(x.p)*rm});
   R.sort(function(a,b){return cmp(rkey2(a.u),rkey2(b.u))||cmp(a.u,b.u)});if(k)J.addPage();n++;
-  J.setFont("helvetica","bold");J.setFontSize(16);J.text("Hoja de picking · Pedido "+pdfT(o.n),40,44);J.setFont("helvetica","normal");J.setFontSize(10);
-  J.text("Cliente: "+pdfT(o.cl)+"   Ciudad: "+pdfT(o.c)+"   Guía: "+pdfT(o.g||"—"),40,62);
-  J.text("Picker: "+(u?pdfT(pkName(u)):"______________________________")+"      Fecha: "+fmt(o.f)+"      Líneas: "+R.length+"   Unidades: "+tu,40,78);J.setFont("helvetica","bold");J.text(pkLib(o),40,92);J.setFont("helvetica","normal");
-  var tblY=104;
-  if(o.ob){J.setFont("helvetica","bolditalic");J.setFontSize(9);var obL=J.splitTextToSize("Observaciones: "+pdfT(String(o.ob).replace(/\n/g," · ")),515);J.text(obL,40,106);J.setFont("helvetica","normal");J.setFontSize(10);tblY=106+obL.length*10+8}
+  // Para pedidos cargados como "presupuesto" se replica el encabezado del
+  // documento original (empresa, cliente, RUC, dirección, teléfono, N° y
+  // total con IVA incluido); para Pedido/Transferencia se deja el mismo
+  // encabezado de siempre (esos formatos no traen estos datos).
+  var yy=44;J.setFont("helvetica","bold");J.setFontSize(16);J.text("Hoja de picking · Pedido "+pdfT(o.n),40,yy);J.setFont("helvetica","normal");J.setFontSize(10);
+  if(isPre){yy+=15;J.setFontSize(8);J.setTextColor(110);J.text("SOÑARIMPORT S.A.  ·  RUC: 1792325072001  ·  AV. DE LOS EUCALIPTOS E3-77 Y DE LOS CIPRESES, QUITO",40,yy);J.setTextColor(0);J.setFontSize(10)}
+  yy+=18;
+  if(isPre){var clL=J.splitTextToSize("Cliente: "+pdfT(o.cl)+(o.ruc?"   RUC: "+pdfT(o.ruc):"")+"   Presupuesto N°: "+pdfT(o.n)+"   Fecha: "+fmt(o.f),515);J.text(clL,40,yy);yy+=(clL.length-1)*14;
+   if(o.dir||o.tel){yy+=14;var dtL=J.splitTextToSize((o.dir?"Dirección: "+pdfT(o.dir):"")+(o.dir&&o.tel?"   ":"")+(o.tel?"Teléfono: "+pdfT(o.tel):""),515);J.text(dtL,40,yy);yy+=(dtL.length-1)*14}
+  }else{J.text("Cliente: "+pdfT(o.cl)+"   Ciudad: "+pdfT(o.c)+"   Guía: "+pdfT(o.g||"—"),40,yy)}
+  yy+=16;J.text("Picker: "+(u?pdfT(pkName(u)):"______________________________")+"      Fecha: "+fmt(o.f)+"      Líneas: "+R.length+"   Unidades: "+tu,40,yy);
+  if(isPre&&o.tot!=null){yy+=16;J.setFont("helvetica","bold");J.text("Total del pedido: $"+o.tot.toFixed(2)+" (IVA incluido)",40,yy);J.setFont("helvetica","normal")}
+  yy+=16;J.setFont("helvetica","bold");J.text(pkLib(o),40,yy);J.setFont("helvetica","normal");
+  var tblY=yy+12;
+  if(o.ob){J.setFont("helvetica","bolditalic");J.setFontSize(9);var obL=J.splitTextToSize("Observaciones: "+pdfT(String(o.ob).replace(/\n/g," · ")),515);J.text(obL,40,tblY+2);J.setFont("helvetica","normal");J.setFontSize(10);tblY=tblY+2+obL.length*10+8}
   var nr=R.length,tl=R.reduce(function(t,x){return t+Math.max(1,String(x.r[0]).split("\n").length,String(x.r[3]).split("\n").length)},0),cmp1=nr>10,lh=Math.min(26,638/Math.max(tl,1)),fs=cmp1?Math.max(7,Math.min(8.6,(lh-2.4)/1.15)):9.5,cp=cmp1?Math.max(.8,Math.min(3,(lh-fs*1.15)/2)):6;
-  J.autoTable({startY:tblY,theme:"grid",head:[["Ubicación","Código","Descripción","Lote / caducidad","Pedida","Cant. despachada","Visto"]],body:R.map(function(x){return x.r}),styles:{fontSize:fs,cellPadding:cp,minCellHeight:cmp1?lh:26,valign:"middle",lineWidth:.4},headStyles:{fillColor:[31,77,70],fontSize:Math.min(fs,8),cellPadding:cmp1?2:6,minCellHeight:0},margin:{left:30,right:30,bottom:34},columnStyles:cmp1?{0:{cellWidth:54},1:{cellWidth:74},2:{cellWidth:190,overflow:"linebreak"},3:{cellWidth:96},4:{cellWidth:34,halign:"center"},5:{cellWidth:52},6:{cellWidth:35}}:{0:{cellWidth:66},1:{cellWidth:78},2:{cellWidth:128,overflow:"linebreak"},3:{cellWidth:92},4:{cellWidth:44,halign:"center"},5:{cellWidth:64},6:{cellWidth:50}}});
-  var y=J.lastAutoTable.finalY+(cmp1?14:34);if(y>(cmp1?812:780)){J.addPage();y=60}J.setFontSize(10);J.text("Firma del picker: ______________________",40,y);J.text("Revisó (supervisor): ______________________",300,y)});
+  J.autoTable({startY:tblY,theme:"grid",head:[["Ubicación","Código","Descripción","Lote","Caducidad","Pedida","Cant. despachada","Visto"]],body:R.map(function(x){return x.r}),styles:{fontSize:fs,cellPadding:cp,minCellHeight:cmp1?lh:26,valign:"middle",lineWidth:.4},headStyles:{fillColor:[31,77,70],fontSize:Math.min(fs,8),cellPadding:cmp1?2:6,minCellHeight:0},margin:{left:30,right:30,bottom:34},columnStyles:cmp1?{0:{cellWidth:54},1:{cellWidth:74},2:{cellWidth:190,overflow:"linebreak"},3:{cellWidth:54},4:{cellWidth:42},5:{cellWidth:34,halign:"center"},6:{cellWidth:52},7:{cellWidth:35}}:{0:{cellWidth:66},1:{cellWidth:78},2:{cellWidth:128,overflow:"linebreak"},3:{cellWidth:52},4:{cellWidth:40},5:{cellWidth:44,halign:"center"},6:{cellWidth:64},7:{cellWidth:50}}});
+  var y=J.lastAutoTable.finalY+(cmp1?14:34);if(y>(cmp1?790:760)){J.addPage();y=60}J.setFontSize(10);J.text("Total bultos: ______      Peso total"+(tw>0?" (teórico)":"")+": "+tw.toFixed(2)+" kg",40,y);y+=18;J.text("Firma del picker: ______________________",40,y);J.text("Revisó (supervisor): ______________________",300,y)});
  var pg=J.internal.getNumberOfPages();for(var i=1;i<=pg;i++){J.setPage(i);J.setFontSize(8);J.text("Col 3:23  ·  Pedido "+pdfT(o.n)+"  ·  Página "+i+" de "+pg,40,J.internal.pageSize.getHeight()-20)}
  var dl=await claude.use("downloads");if(!dl){say("La descarga no está disponible en esta vista.","bad");return}
  try{await dl.save({filename:"Hoja_picking_"+String(o.n).replace(/[^\w-]/g,"_")+".pdf",data:J.output("arraybuffer")});say("Hoja de picking lista: "+n+" picker(s).","ok")}catch(e){say("Descarga cancelada.")}}
 async function pkXlsx(id){var o=PK[id];if(!o)return;if(!window.ExcelJS){say("No se pudo cargar el generador de Excel.","bad");return}
+ var isPre=o.src=="presupuesto";
  var pk=asl(o).slice();(o.L||[]).forEach(function(x){asl(x).forEach(function(u){if(pk.indexOf(u)<0)pk.push(u)})});var sec=pk.length?pk:[""],P=[],cod={};
- sec.forEach(function(u){var R=[],tu=0;(o.L||[]).forEach(function(x){if(x.ok)return;var a=lasl(o,x);if(u&&a.length&&a.indexOf(u)<0)return;var sh=asl(x).length>1,rm=x.q-(x.P||[]).reduce(function(t,y){return t+y.q},0),al=alloc(x.p,rm,false);cod[x.p]=1;
-  R.push({u:al.t.length?al.t[0].l.u:"~",p:x.p,r:[al.t.length?al.t.map(function(r){return r.l.u+" ("+r.q+")"}).join("\n"):"SIN STOCK","",pdfT(x.p),pdfT((PROD[x.p]||[{d:""}])[0].d),al.t.map(function(r){return pdfT(r.l.l||"")+(r.l.f?"  cad. "+fmt(r.l.f):"")}).join("\n"),sh?rm+" (comp.)":rm,"","",""]});tu+=rm});
-  R.sort(function(a,b){return cmp(rkey2(a.u),rkey2(b.u))||cmp(a.u,b.u)});P.push({u:u,R:R,tu:tu})});
+ sec.forEach(function(u){var R=[],tu=0,tw=0;(o.L||[]).forEach(function(x){if(x.ok)return;var a=lasl(o,x);if(u&&a.length&&a.indexOf(u)<0)return;var sh=asl(x).length>1,rm=x.q-(x.P||[]).reduce(function(t,y){return t+y.q},0),al=alloc(x.p,rm,false);cod[x.p]=1;
+  R.push({u:al.t.length?al.t[0].l.u:"~",p:x.p,r:[al.t.length?al.t.map(function(r){return r.l.u+" ("+r.q+")"}).join("\n"):"SIN STOCK","",pdfT(x.p),pdfT((PROD[x.p]||[{d:""}])[0].d),al.t.length?al.t.map(function(r){return pdfT(r.l.l||"—")}).join("\n"):"",al.t.length?al.t.map(function(r){return r.l.f?fmt(r.l.f):"—"}).join("\n"):"",sh?rm+" (comp.)":rm,"","",""]});tu+=rm;tw+=pwt(x.p)*rm});
+  R.sort(function(a,b){return cmp(rkey2(a.u),rkey2(b.u))||cmp(a.u,b.u)});P.push({u:u,R:R,tu:tu,tw:tw})});
  await Promise.all(Object.keys(cod).map(function(p){var k=fid(p);if(FOT[k]!==undefined)return;return db.doc("fotos/"+k).get().then(function(q){FOT[k]=q.exists&&q.data().d?q.data().d:0}).catch(function(){FOT[k]=0})}));
  var wb=new ExcelJS.Workbook();wb.creator="Col 3:23";var used={};
  P.forEach(function(g,k){var nm=(g.u?pkName(g.u):"Picker "+(k+1)).replace(/[\\\/\?\*\[\]:]/g,"").slice(0,28)||"Picker";if(used[nm])nm=nm.slice(0,24)+" "+(k+1);used[nm]=1;
   var ws=wb.addWorksheet(nm,{pageSetup:{paperSize:9,orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.4,right:.4,top:.5,bottom:.6,header:.2,footer:.3},horizontalCentered:true},headerFooter:{oddFooter:"&LCol 3:23 · Pedido "+String(o.n).replace(/&/g,"")+"&RPágina &P de &N"}});
-  ws.columns=[{width:13},{width:11},{width:12},{width:30},{width:18},{width:8},{width:12},{width:8},{width:8}];
-  ws.mergeCells("A1:I1");ws.getCell("A1").value="Hoja de picking · Pedido "+pdfT(o.n);ws.getCell("A1").font={bold:true,size:16};
-  ws.mergeCells("A2:I2");ws.getCell("A2").value="Cliente: "+pdfT(o.cl)+"   Ciudad: "+pdfT(o.c)+(o.g?"   Guía: "+pdfT(o.g):"");
-  ws.mergeCells("A3:I3");ws.getCell("A3").value="Picker: "+(g.u?pdfT(pkName(g.u)):"______________________________")+"      Fecha: "+fmt(loc().slice(0,10))+"      Líneas: "+g.R.length+"   Unidades: "+g.tu;
-  ws.mergeCells("A4:I4");ws.getCell("A4").value=pkLib(o);ws.getCell("A4").font={bold:true};
-  var ro=0;if(o.ob){ro=1;ws.mergeCells("A5:I5");ws.getCell("A5").value="Observaciones: "+pdfT(String(o.ob).replace(/\n/g," · "));ws.getCell("A5").font={italic:true};ws.getCell("A5").alignment={wrapText:true}}
-  var h=ws.getRow(5+ro);h.values=["Ubicación","Foto","Código","Descripción","Lote / caducidad","Pedida","Cant. despachada","Hora","Visto"];h.height=30;
+  ws.columns=[{width:13},{width:11},{width:12},{width:30},{width:14},{width:12},{width:8},{width:12},{width:8},{width:8}];
+  // Para "presupuesto" se replica el encabezado del documento original
+  // (empresa, cliente, RUC, dirección, teléfono, N° y total con IVA
+  // incluido); Pedido/Transferencia conservan el encabezado de siempre.
+  var rr=1;ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value="Hoja de picking · Pedido "+pdfT(o.n);ws.getCell("A"+rr).font={bold:true,size:16};
+  if(isPre){rr++;ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value="SOÑARIMPORT S.A.  ·  RUC: 1792325072001  ·  AV. DE LOS EUCALIPTOS E3-77 Y DE LOS CIPRESES, QUITO";ws.getCell("A"+rr).font={italic:true,size:9,color:{argb:"FF666666"}}}
+  rr++;
+  if(isPre){ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value="Cliente: "+pdfT(o.cl)+(o.ruc?"   RUC: "+pdfT(o.ruc):"")+"   Presupuesto N°: "+pdfT(o.n)+"   Fecha: "+fmt(o.f);ws.getCell("A"+rr).alignment={wrapText:true};
+   if(o.dir||o.tel){rr++;ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value=(o.dir?"Dirección: "+pdfT(o.dir):"")+(o.dir&&o.tel?"   ":"")+(o.tel?"Teléfono: "+pdfT(o.tel):"");ws.getCell("A"+rr).alignment={wrapText:true}}
+  }else{ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value="Cliente: "+pdfT(o.cl)+"   Ciudad: "+pdfT(o.c)+(o.g?"   Guía: "+pdfT(o.g):"")}
+  rr++;ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value="Picker: "+(g.u?pdfT(pkName(g.u)):"______________________________")+"      Fecha: "+fmt(loc().slice(0,10))+"      Líneas: "+g.R.length+"   Unidades: "+g.tu;
+  if(isPre&&o.tot!=null){rr++;ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value="Total del pedido: $"+o.tot.toFixed(2)+" (IVA incluido)";ws.getCell("A"+rr).font={bold:true}}
+  rr++;ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value=pkLib(o);ws.getCell("A"+rr).font={bold:true};
+  var ro=0;if(o.ob){ro=1;rr++;ws.mergeCells("A"+rr+":J"+rr);ws.getCell("A"+rr).value="Observaciones: "+pdfT(String(o.ob).replace(/\n/g," · "));ws.getCell("A"+rr).font={italic:true};ws.getCell("A"+rr).alignment={wrapText:true}}
+  var hdrRow=rr+1;
+  var h=ws.getRow(hdrRow);h.values=["Ubicación","Foto","Código","Descripción","Lote","Caducidad","Pedida","Cant. despachada","Hora","Visto"];h.height=30;
   h.eachCell(function(c){c.font={bold:true,color:{argb:"FFFFFFFF"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF1F4D46"}};c.alignment={horizontal:"center",vertical:"middle",wrapText:true}});
-  ws.pageSetup.printTitlesRow=(5+ro)+":"+(5+ro);
-  g.R.forEach(function(x,i){var r=ws.getRow(6+ro+i);r.values=x.r;var ph=FOT[fid(x.p)];r.height=ph?52:30;
+  ws.pageSetup.printTitlesRow=hdrRow+":"+hdrRow;
+  var dataStart=hdrRow+1;
+  g.R.forEach(function(x,i){var r=ws.getRow(dataStart+i);r.values=x.r;var ph=FOT[fid(x.p)];r.height=ph?52:30;
    r.eachCell({includeEmpty:true},function(c){c.border={top:{style:"thin"},left:{style:"thin"},bottom:{style:"thin"},right:{style:"thin"}};c.alignment={vertical:"middle",wrapText:true}});
-   if(ph){var im=wb.addImage({base64:ph,extension:"jpeg"});ws.addImage(im,{tl:{col:1.08,row:5+ro+i+.08},ext:{width:56,height:56*0.92},editAs:"oneCell"})}});
-  var e=6+ro+g.R.length+2;ws.mergeCells("A"+e+":D"+e);ws.getCell("A"+e).value="Firma del picker: ______________________";ws.mergeCells("E"+e+":I"+e);ws.getCell("E"+e).value="Revisó (supervisor): ______________________"});
+   if(ph){var im=wb.addImage({base64:ph,extension:"jpeg"});ws.addImage(im,{tl:{col:1.08,row:dataStart+i-1+.08},ext:{width:56,height:56*0.92},editAs:"oneCell"})}});
+  var wRow=dataStart+g.R.length+1;ws.mergeCells("A"+wRow+":J"+wRow);ws.getCell("A"+wRow).value="Total bultos: ______      Peso total"+(g.tw>0?" (teórico)":"")+": "+g.tw.toFixed(2)+" kg";
+  var e=wRow+2;ws.mergeCells("A"+e+":D"+e);ws.getCell("A"+e).value="Firma del picker: ______________________";ws.mergeCells("E"+e+":J"+e);ws.getCell("E"+e).value="Revisó (supervisor): ______________________"});
  var dl=await claude.use("downloads");if(!dl){say("La descarga no está disponible en esta vista.","bad");return}
  try{var buf=await wb.xlsx.writeBuffer();await dl.save({filename:"Hoja_picking_"+String(o.n).replace(/[^\w-]/g,"_")+".xlsx",data:buf});say("Hoja de picking (Excel A4) lista: "+P.length+" picker(s).","ok")}catch(e){say("Descarga cancelada.")}}
 async function pkRep(){var d1=$("rpd1").value||loc().slice(0,10),d2=$("rpd2").value||d1;if(d2<d1){var z=d1;d1=d2;d2=z}pkNames();var A=[];
@@ -1497,11 +1520,22 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.
    // números): esa fila de continuación simplemente no calza con ningún
    // patrón de abajo y se ignora sola, sin necesidad de unirla a la
    // anterior (cantidad/precio ya vienen en la primera línea del ítem).
-   var n3="",cl3="",fe3="",M3={},ord3=[],cand3=0,nf3=0,TOTWORD=/^(sub)?total:?$|^iva:?$|^descuento:?$|^flete:?$|^env[ií]o:?$/i;
-   rows.forEach(function(s,ri3){var m3,c3,q3;
+   var n3="",cl3="",fe3="",ruc3="",dir3="",tel3="",total3=null,M3={},PU3={},DTO3={},IVA3={},IMP3={},ord3=[],cand3=0,nf3=0,TOTWORD=/^(sub)?total:?$|^iva:?$|^descuento:?$|^flete:?$|^env[ií]o:?$/i;
+   rows.forEach(function(s,ri3){var m3,c3,q3,pu3,dt3,iv3,im3;
     if(!n3&&(m3=s.match(/Presupuesto\s*N?[°º]?:\s*(\S+)/i)))n3=m3[1];
     if(!cl3&&(m3=s.match(/Cliente:\s*(.+?)(?:\s+(?:PRESUPUESTO|RUC|C[EÉ]DULA)\b|$)/i)))cl3=m3[1].trim();
     if(!fe3&&(m3=s.match(/FECHA:\s*(\d\d)-(\d\d)-(\d{4})/i)))fe3=m3[3]+"-"+m3[2]+"-"+m3[1];
+    // Encabezado adicional para replicar el documento en la hoja de picking:
+    // RUC, dirección y teléfono del CLIENTE (nunca el CI/RUC de Soñarimport,
+    // que aparece en una fila aparte con "CI/RUC"), y el TOTAL del documento
+    // (ya con IVA incluido). La dirección a veces envuelve a una fila aparte
+    // (sin otra etiqueta conocida ni números largos): se concatena como
+    // continuación, igual en espíritu al arreglo de códigos envueltos.
+    if(!ruc3&&cl3&&!/CI\/RUC/i.test(s)&&(m3=s.match(/\bRUC:\s*(\S+)/i)))ruc3=m3[1];
+    if(!dir3&&(m3=s.match(/DIRECCI[OÓ]N:\s*(.+?)(?:\s+TELF\.?\s*ASESOR\b|\s+ASESOR\b|\s+TEL[EÉ]FONO\b|\s+E-?MAIL\b|\s+RUC\b|$)/i))){dir3=m3[1].trim();var nx3=(rows[ri3+1]||"").trim();if(nx3&&!/^(TEL[EÉ]FONO|TELF\.?\s*ASESOR|E-?MAIL|RUC|CLIENTE|PRESUPUESTO|FECHA|ASESOR|CI\/RUC|C[EÉ]DULA)\b/i.test(nx3)&&!/\d{3}/.test(nx3))dir3+=" "+nx3}
+    if(!tel3&&(m3=s.match(/TEL[EÉ]FONO:\s*(.+?)(?:\s+E-?MAIL\b|$)/i)))tel3=m3[1].trim();
+    if(total3==null&&(m3=s.match(/^TOTAL:\s*([\d.,]+)/i)))total3=parseFloat(m3[1].replace(",","."));
+    if(total3==null&&(m3=s.match(/^\d+\/\d+\s+[\d.,]+\s*\$\s+[\d.,]+\s*\$\s+([\d.,]+)\s*\$\s*$/)))total3=parseFloat(m3[1].replace(",","."));
     // Conteo de "candidatas" (igual que ya se hace para Pedido): toda fila
     // que TERMINA con la forma numérica de alguna de las 2 plantillas
     // (…Cant Valor-Unitario Dto% IVA Valor-Total  ó  …Cant Precio Importe $)
@@ -1511,16 +1545,16 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.
     // línea con formato raro ya no se pierde en silencio.
     var firstTok=s.split(" ")[0];
     if(!TOTWORD.test(firstTok)&&(/\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?%\s+\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s*$/.test(s)||/\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s+(?:\d+(?:[.,]\d+)?\s*%\s+)?\d+(?:[.,]\d+)?\s*\$\s*$/.test(s)))cand3++;
-    if(m3=s.match(/^(\S+)\s+.+?\s+(\d+(?:[.,]\d+)?)\s+\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?%\s+\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s*$/)){
-     c3=m3[1].toUpperCase();q3=Math.round(parseFloat(m3[2].replace(",",".")));
-    }else if(m3=s.match(/^\d+\s+(?:[A-Z]{1,4}\s+)?(\S+)\s+.+?\s+(\d+(?:[.,]\d+)?)\s+\d+(?:[.,]\d+)?\s+(?:\d+(?:[.,]\d+)?\s*%\s+)?\d+(?:[.,]\d+)?\s*\$\s*$/)){
-     c3=m3[1].toUpperCase();q3=Math.round(parseFloat(m3[2].replace(",",".")));
+    if(m3=s.match(/^(\S+)\s+.+?\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)%\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)\s*$/)){
+     c3=m3[1].toUpperCase();q3=Math.round(parseFloat(m3[2].replace(",",".")));pu3=parseFloat(m3[3].replace(",","."));dt3=parseFloat(m3[4].replace(",","."));iv3=parseFloat(m3[5].replace(",","."));im3=parseFloat(m3[6].replace(",","."));
+    }else if(m3=s.match(/^\d+\s+(?:[A-Z]{1,4}\s+)?(\S+)\s+.+?\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)\s+(?:(\d+(?:[.,]\d+)?)\s*%\s+)?(\d+(?:[.,]\d+)?)\s*\$\s*$/)){
+     c3=m3[1].toUpperCase();q3=Math.round(parseFloat(m3[2].replace(",",".")));pu3=parseFloat(m3[3].replace(",","."));dt3=m3[4]!=null?parseFloat(m3[4].replace(",",".")):0;iv3=null;im3=parseFloat(m3[5].replace(",","."));
     }
     // Igual que en Transferencia: un código largo puede envolver a una línea
     // aparte si no cabe en la columna "Ref." — se completa con el primer
     // token de la fila siguiente cuando el capturado queda en un guion colgante.
     if(c3&&/-$/.test(c3)){var nt3=(rows[ri3+1]||"").trim().split(" ")[0];if(/^[A-Z0-9]+$/i.test(nt3))c3+=nt3.toUpperCase()}
-    if(c3&&q3>0){if(!(c3 in M3)){M3[c3]=0;ord3.push(c3)}M3[c3]+=q3;nf3++}
+    if(c3&&q3>0){if(!(c3 in M3)){M3[c3]=0;ord3.push(c3)}M3[c3]+=q3;nf3++;PU3[c3]=pu3;DTO3[c3]=dt3;if(iv3!=null)IVA3[c3]=iv3;IMP3[c3]=(IMP3[c3]||0)+im3}
    });
    if(!n3||!cl3||!ord3.length){SB("No pude leer el presupuesto del PDF. Falta: "+[!n3?"número de presupuesto":"",!cl3?"cliente":"",!ord3.length?"líneas de productos":""].filter(Boolean).join(", ")+". Pásame ese PDF para ajustar la lectura.");return}
    if(cand3!=nf3){SB("No cargué el presupuesto: el PDF parece tener "+cand3+" línea(s) de producto y solo pude leer bien "+nf3+". Pásame ese PDF para ajustar la lectura.");return}
@@ -1530,14 +1564,14 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.
    if(!exId3&&Object.keys(PK).some(function(k){return pkNrm(PK[k].n)==pkNrm(n3)})){SB("El presupuesto "+n3+" ya existe y está finalizado; no se puede actualizar.","bad");return}
    var up3=loc().slice(0,19),lib3=fe3?fe3+"T"+up3.slice(11,16):up3,sm3=ord3.reduce(function(a,c){return a+M3[c]},0);
    if(exId3){
-    var old3=PK[exId3],mg3=pkMerge(old3,ord3,M3),data3m=Object.assign({},old3,{cl:cl3,f:fe3||old3.f,L:mg3.L,upd:{by:UID,t:up3}});
+    var old3=PK[exId3],mg3=pkMerge(old3,ord3,M3),data3m=Object.assign({},old3,{cl:cl3,f:fe3||old3.f,ruc:ruc3||old3.ruc||"",dir:dir3||old3.dir||"",tel:tel3||old3.tel||"",tot:total3!=null?total3:(old3.tot!=null?old3.tot:null),L:mg3.L,upd:{by:UID,t:up3}});
     var warn3=[];if(mg3.diff.conflict.length)warn3.push("⚠️ Conflicto en "+mg3.diff.conflict.length+" código(s): el documento nuevo pide MENOS de lo ya despachado — revisa manualmente: "+mg3.diff.conflict.map(function(c){return c.p+" (despachado "+c.dispatched+", ahora "+c.now+")"}).join(", "));
     if(mg3.diff.dropped.length)warn3.push("⚠️ "+mg3.diff.dropped.length+" código(s) ya despachado(s) que ya no están en la nueva versión: "+mg3.diff.dropped.map(function(d){return d.p+" (×"+d.q+")"}).join(", ")+" — si corresponde, regresa el excedente físicamente y ajusta la ubicación.");
     warn3.push("Se mantienen intactas "+mg3.diff.locked.length+" línea(s) ya despachada(s); se actualizan "+mg3.diff.updated.length+" pendiente(s); se agregan "+mg3.diff.added.length+" nueva(s); "+mg3.diff.complement.length+" complemento(s) por línea ya cerrada.");
     pkPendRender({pdfUrl:pdfUrl,path:"picking/"+exId3,data:data3m,title:"Actualizar presupuesto "+n3+" (reemplaza versión anterior)",subtitle:"Cliente: "+cl3+" · Picker: "+pkName(pk),checks:warn3,rows:mg3.L.map(function(x){return{p:x.p,d:pdesc(x.p),q:x.q,s:pkRowStat(x)}}),onSaved:function(){say("Presupuesto "+n3+" actualizado a la nueva versión.","ok");ALR(true,"Presupuesto "+n3+" actualizado a nueva versión del documento.");var tr3=0,iv3=setInterval(function(){tr3++;if(PK[exId3]){clearInterval(iv3);try{pkSheet(exId3)}catch(x){}}else if(tr3>12)clearInterval(iv3)},400)}});return
    }
    var id3="PK"+Date.now().toString(36).toUpperCase();
-   var data3=rfz({n:n3,g:"",cl:cl3,c:"",ad:"",ct:"",lib:lib3,f:fe3||up3.slice(0,10),by:UID,t:up3,as:pk,src:"presupuesto",L:ord3.map(function(p){return{p:p,q:M3[p],ok:0}})});
+   var data3=rfz({n:n3,g:"",cl:cl3,c:"",ad:"",ct:"",ruc:ruc3,dir:dir3,tel:tel3,tot:total3,lib:lib3,f:fe3||up3.slice(0,10),by:UID,t:up3,as:pk,src:"presupuesto",L:ord3.map(function(p){return{p:p,q:M3[p],ok:0,pu:PU3[p]!=null?PU3[p]:null,dto:DTO3[p]!=null?DTO3[p]:null,iva:IVA3[p]!=null?IVA3[p]:null,imp:IMP3[p]!=null?IMP3[p]:null}})});
    pkPendRender({pdfUrl:pdfUrl,path:"picking/"+id3,data:data3,title:"Presupuesto "+n3,subtitle:"Cliente: "+cl3+" · Picker: "+pkName(pk),checks:["Total leído: "+sm3+" unidades (este formato no trae un total del documento para cruzar — revisa bien las líneas)"],rows:ord3.map(function(p){return{p:p,d:pdesc(p),q:M3[p]}}),onSaved:function(){say("Presupuesto "+n3+" cargado: "+ord3.length+" código(s), "+sm3+" unidades · picker "+pkName(pk)+".","ok");ALR(true,"Presupuesto "+n3+" cargado: "+ord3.length+" códigos, "+sm3+" unidades. Picker: "+pkName(pk)+".");var tr3=0,iv3=setInterval(function(){tr3++;if(PK[id3]){clearInterval(iv3);try{pkSheet(id3)}catch(x){}}else if(tr3>12)clearInterval(iv3)},400)}});return
   }
   var n="",cl="",ad="",ct="",fe="",tp=0,M={},ord=[],pend=null,add=function(c,q){c=c.toUpperCase();q=Math.round(parseFloat(String(q).replace(",",".")));if(!(q>0))return;if(!(c in M)){M[c]=0;ord.push(c)}M[c]+=q};
