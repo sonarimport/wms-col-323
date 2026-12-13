@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Col 3:23</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=20261212c">
 
 
 <div id="login-screen" style="position:fixed;inset:0;z-index:250;background:var(--bg,#f3f4f2);color:var(--ink,#1d2623);display:flex;align-items:center;justify-content:center;padding:24px">
@@ -80,8 +80,8 @@
 <div class="hint" style="font-weight:600;margin:10px 0 4px">Pickers (solo administrador)</div>
 <div class="row" id="pknb" hidden style="gap:8px"><span class="hint">Lista desplegable, separados por coma:</span><input id="pkni" style="width:min(520px,100%)"><button id="pkns" class="g">Guardar pickers</button></div>
 </div></details>
-<div class="sbn" id="pkvt"><button id="pkvp" title="Sin asignar a nadie todavía: el primero en pulsar «Tomar pedido» se lo lleva.">Pedidos disponibles para picking</button><button id="pkvm" title="Solo lo que está asignado a ti.">Mis tareas</button><button id="pkva" hidden title="Supervisor/administrador: ver y reasignar cualquier pedido, esté o no asignado.">👁 Ver todos (supervisión)</button><button id="pkvf" hidden title="Solo administrador: aquí migra todo pedido una vez cerrado, con su reporte para bajar en Excel.">🔒 Picking finalizados</button></div>
-<div class="row" style="margin:-2px 0 8px;gap:10px;align-items:center"><button id="pkso" class="g" title="Cambia el orden de la lista: por defecto se muestra lo más reciente primero">⇅ Más antiguos primero</button><span class="hint">"Pedidos disponibles": sin asignar a nadie todavía; el primero en pulsar "Tomar pedido" se lo lleva. En "Mis tareas" solo ves lo que está asignado a ti. "Ver todos" (solo supervisor/administrador): ver y reasignar cualquier pedido, esté o no asignado. "Picking finalizados" (solo administrador): aquí migra todo pedido una vez cerrado, con el reporte para bajar en Excel.</span></div>
+<div id="pknav"></div>
+<div class="row" style="margin:-2px 0 8px;gap:10px;align-items:center"><button id="pkso" class="g" title="Cambia el orden de la lista: por defecto se muestra lo más reciente primero">⇅ Más antiguos primero</button><span class="hint" id="pkhint">"Pedidos pendientes de tarea" (solo supervisor/administrador): pedidos recién cargados, todavía sin picker asignado; se asigna un solo picker para todo el pedido. "Pedidos con picking": una carpeta por cada picker con sus pedidos ya asignados, separados en pestañas Pendiente / Finalizado.</span></div>
 <div class="row" style="margin:6px 0"><input id="pks" placeholder="Escanear ubicación y luego la etiqueta del producto" autocomplete="off" style="min-width:300px;flex:1"><span class="hint" id="pksm">Opcional: también puedes confirmar todo a mano.</span></div>
 <div class="row" id="pkrp" hidden style="margin:6px 0;gap:8px;flex-wrap:wrap"><b>Reporte de despachos por picker</b><label class="hint">Desde <input type="date" id="rpd1"></label><label class="hint">Hasta <input type="date" id="rpd2"></label><button id="rpgo" class="g">Descargar Excel</button></div><div id="pkl"></div><div id="pkprev" hidden></div></div></div>
 <div class="sec" id="t-cnt"><div class="card"><div id="cst" class="row"></div><div id="cbox" hidden></div></div>
@@ -119,5 +119,5 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&
 </div><!-- /#app-root -->
 <script>(function(){var s=document.getElementById("splash");if(!s)return;function c(){s.style.opacity=0;setTimeout(function(){s.hidden=true},520)}s.onclick=c;setTimeout(c,3000)})()</script>
 <script type="module" src="js/auth-shim.js?v=20261207s"></script>
-<script defer src="js/legacy-app.js?v=20261212a"></script>
+<script defer src="js/legacy-app.js?v=20261212d"></script>
 </body></html>
