@@ -458,7 +458,7 @@ function rlstDraw(){var b=$("rlst");if(!b)return;if(!SUP){b.innerHTML="<p class=
  var has=function(n){n=String(n).toLowerCase();return Object.keys(RT).some(function(k){return String(RT[k].n).toLowerCase()==n})},K=Object.keys(PAK).filter(function(k){return PAK[k].rv&&!PAK[k].desp&&!has(PAK[k].n)}).sort(function(a,c){return cmp(PAK[a].t||"",PAK[c].t||"")}),keep={};b.querySelectorAll(".rlc:checked").forEach(function(x){keep[x.dataset.id]=1});
  b.innerHTML=K.length?"<div class='sc'><table><tr><th></th><th># Pedido</th><th>Cliente</th><th>Ciudad</th><th># Guía</th><th>Bultos</th><th>Peso kg</th></tr>"+K.map(function(k){var P=PAK[k],w=pakW(P,+P.pw||0).W.reduce(function(a,x){return a+x},0);return"<tr><td><input type='checkbox' class='rlc' data-id='"+esc(k)+"'"+(keep[k]?" checked":"")+"></td><td><b>"+esc(P.n)+"</b></td><td>"+esc(P.cl)+"</td><td>"+esc(P.c)+"</td><td>"+esc(P.g||"")+"</td><td>"+P.bt+"</td><td>"+(+P.pw||w).toFixed(2)+"</td></tr>"}).join("")+"</table></div><div class='row' style='margin-top:8px'><button id='rlgo'>Armar hoja de ruta con los marcados</button></div>":"<p class='hint'>No hay pedidos revisados en Packing. Cuando el supervisor confirma un packing, aparece aquí.</p>"}
 function aplicarRol(){var r=OWN?"adm":(ROLES[UID]||null),ger=r=="ga"||r=="gg",mpo=r=="sup_mp";MPONLY=mpo&&!OWN;ROLE=r;REAL=OWN||r=="sup"||mpo||ger;ADMIN=OWN&&!GV;VIS=REAL&&!GV;SUP=(OWN||r=="sup"||mpo)&&!GV;RO=ger&&!OWN;CAN=CANW&&!RO;ED=CAN&&SUP;EDM=CAN&&(SUP||r=="pick");
- var sh=function(i,v){var e=$(i);if(e)e.hidden=!v};sh("lx",ADMIN);sh("lm",ADMIN);sh("pka",SUP);sh("pknb",ADMIN);sh("msbreg",ADMIN);sh("pkms",VIS);sh("pkpp",VIS);sh("pksupr",VIS);sh("pkvf",ADMIN);if(!PKVSET){PKVSET=true;PKVIEW="mine"}else if(!VIS&&PKVIEW=="all")PKVIEW="mine";else if(!ADMIN&&PKVIEW=="fin")PKVIEW="mine";pkViewBtns();sh("dl",VIS);sh("dl2",VIS);sh("dl3",VIS);sh("trut",VIS);sh("tmap",VIS);sh("tinb",VIS);sh("tges",VIS);sh("tmov",VIS||(CAN&&r=="pick"));sh("tubi",VIS);sh("tpak",SUP);sh("tpre",OWN&&!GV);sh("gsg",ADMIN);
+ var sh=function(i,v){var e=$(i);if(e)e.hidden=!v};sh("lx",ADMIN);sh("lm",ADMIN);sh("pka",SUP);sh("pknb",ADMIN);sh("msbreg",ADMIN);sh("pkms",VIS);sh("pkpp",VIS);sh("pkva",VIS);sh("pkvf",ADMIN);sh("pkadm",VIS);if(!PKVSET){PKVSET=true;PKVIEW="mine"}else if(!VIS&&PKVIEW=="all")PKVIEW="mine";else if(!ADMIN&&PKVIEW=="fin")PKVIEW="mine";pkViewBtns();sh("dl",VIS);sh("dl2",VIS);sh("dl3",VIS);sh("trut",VIS);sh("tmap",VIS);sh("tinb",VIS);sh("tges",VIS);sh("tmov",VIS||(CAN&&r=="pick"));sh("tubi",VIS);sh("tpak",SUP);sh("tpre",OWN&&!GV);sh("gsg",ADMIN);
  if(!VIS)$("gsub").hidden=true;
  if(!SUBD&&REAL&&window.subAdm){SUBD=1;window.subAdm()}
  pkDraw();cdraw();panel(SEL);stats();gdraw();homeDraw();pakDraw();rlstDraw()}
@@ -1303,7 +1303,7 @@ function pkDraw(){var b=$("pkl");if(!b)return;pkNames();
  if(AT){AT.forEach(function(r){ATS[r.id+"|"+r.i]=1});K=K.filter(function(k){return AT.some(function(r){return r.id==k})});
   bar="<div class='card' style='margin:6px 0 10px;padding:8px 10px;border:1px solid var(--okc)'><div class='row' style='margin:0;gap:8px'><span>Mostrando solo lo que toca tomar en <b>"+esc(PKLOC)+"</b> · "+AT.length+" línea(s)</span><span class='sp'></span><button class='g pkva'>"+(PKALL?"Ocultar contenido de ":"Ver todo lo que hay en ")+esc(PKLOC)+"</button><button class='g pkvx'>Ver todos mis pedidos</button></div>"+(PKALL?pkLocTable(PKLOC,AT):"")+"</div>"}
  if(!K.length){b.innerHTML="<p class='hint'>"+(PKVIEW=="pool"?"No hay pedidos disponibles para tomar en este momento.":PKVIEW=="mine"?"No tienes pedidos asignados por ahora.":"No hay pedidos de picking cargados.")+"</p>";return}
- var US=Object.keys(ROLES).filter(function(u){return ROLES[u]=="pick"});if(!US.length)US=Object.keys(PR);if(SUP&&US.indexOf(UID)<0)US=[UID].concat(US);if(PKNL.length)US=US.filter(function(u){return u!=UID}).concat(PKNL.map(nid));
+ var US=Object.keys(ROLES).filter(function(u){return ROLES[u]=="pick"||ROLES[u]=="sup"||ROLES[u]=="sup_mp"});if(!US.length)US=Object.keys(PR);if(SUP&&US.indexOf(UID)<0)US=[UID].concat(US);if(PKNL.length)US=US.filter(function(u){return u!=UID}).concat(PKNL.map(nid));
  var KD=K.filter(function(k){var l=PK[k].L||[];return l.length&&l.every(function(x){return x.ok})});K=K.filter(function(k){return KD.indexOf(k)<0});
  var hd=KD.length?"<details id='pkdn' style='margin-top:12px'"+(PKO?" open":"")+"><summary style='cursor:pointer'><b>📦 Pedidos despachados ("+KD.length+")</b> <span class='hint'>al despachar todas las líneas el pedido sale de la lista de trabajo; pulsa Fin picking para cerrarlo</span></summary>"+KD.map(function(id){var o=PK[id],L=o.L||[],by=L[L.length-1].by;return"<div class='rb' style='border-top:1px solid var(--line);padding:6px 0'><div class='row'><span><b>"+esc(o.n)+"</b> · cargado "+esc((o.t||"").replace("T"," ").slice(0,16))+" · <span class='bd ok'>✔ Completo</span> "+L.length+" línea(s) · <span class='bd warn'>falta Fin picking</span>"+(by?" · último despacho por "+esc(pkName(by)):"")+"</span><span class='sp'></span>"+(CAN?"<button class='pkf2' data-id='"+esc(id)+"'>Fin picking</button>":"")+"</div><small class='hint'>"+L.map(function(x){return esc(x.p)+" ×"+(x.d!=null?x.d:x.q)}).join(" · ")+"</small></div>"}).join("")+"</details>":"";
  b.innerHTML=bar+(K.length?"":"<p class='hint'>No hay pedidos de picking pendientes.</p>")+K.map(function(id){var o=PK[id],L=o.L||[],dn=L.filter(function(x){return x.ok}).length,opts="<option value=''>Sin asignar (lo ven todos)</option>"+US.concat(o.as&&US.indexOf(o.as)<0?[o.as]:[]).map(function(u){return"<option value='"+esc(u)+"'"+(o.as==u?" selected":"")+">"+esc(pkName(u))+"</option>"}).join("");
@@ -1459,7 +1459,13 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.
   for(var pg=1;pg<=d.numPages;pg++){var tc=await(await d.getPage(pg)).getTextContent(),m=[];tc.items.forEach(function(it){if(!it.str.trim())return;var y=Math.round(it.transform[5]),rw=m.find(function(a){return Math.abs(a.y-y)<=2});if(!rw){rw={y:y,a:[]};m.push(rw)}rw.a.push({x:it.transform[4],s:it.str})});m.sort(function(a,b){return b.y-a.y});m.forEach(function(rw){var sa=rw.a.sort(function(a,b){return a.x-b.x});rows.push(sa.map(function(a){return a.s.trim()}).join(" ").replace(/\s+/g," ").trim());rowsX.push(sa)})}
   if(rows.some(function(s){return/Transferencias de Stock/i.test(s)})){
    var tn="",org="",dst="",trp="",fe2="",hh2="",m2;rows.forEach(function(s){if(!tn&&(m2=s.match(/Transferencias de Stock\s+(\S+)/i)))tn=m2[1];if(!org&&(m2=s.match(/Almac[eé]n Origen:\s*(.+)/i)))org=m2[1].trim();if(!dst&&(m2=s.match(/Almac[eé]n Destino:\s*(.+)/i)))dst=m2[1].trim();if(!fe2&&(m2=s.match(/Fecha:\s*(\d\d)-(\d\d)-(\d{4})/)))fe2=m2[3]+"-"+m2[2]+"-"+m2[1];if(!hh2&&(m2=s.match(/Hora:\s*(\d\d):(\d\d)/)))hh2=m2[1]+":"+m2[2];if(!trp&&(m2=s.match(/^Transportista:\s*(.+)/i)))trp=m2[1].trim()});
-   var M2={},ord2=[],mx2=0,ni2=0,tot2=null;rows.forEach(function(s){var m3;if(m3=s.match(/^TOTAL:\s*(\d+)/i)){tot2=parseInt(m3[1],10);return}if(m3=s.match(/^(\d+)\s+(\S+)\s+.*\s+(\d+)\s+-\s+-\s+-\s+.+$/)){ni2++;var it2=+m3[1],ref2=m3[2].toUpperCase(),q2=Math.round(parseFloat(m3[3]));mx2=Math.max(mx2,it2);if(!(ref2 in M2)){M2[ref2]=0;ord2.push(ref2)}M2[ref2]+=q2}});
+   var M2={},ord2=[],mx2=0,ni2=0,tot2=null;rows.forEach(function(s,ri2){var m3;if(m3=s.match(/^TOTAL:\s*(\d+)/i)){tot2=parseInt(m3[1],10);return}if(m3=s.match(/^(\d+)\s+(\S+)\s+.*\s+(\d+)\s+-\s+-\s+-\s+.+$/)){ni2++;var it2=+m3[1],ref2=m3[2].toUpperCase(),q2=Math.round(parseFloat(m3[3]));mx2=Math.max(mx2,it2);
+    // Un código largo (ej. F-FRA0970-1000) puede no caber en la columna "Ref."
+    // y envolver a una línea aparte: el lector de PDF lo entrega como fila
+    // separada ("1000"). Si el código capturado queda cortado en un guion
+    // colgante, se completa con el primer token de la fila siguiente.
+    if(/-$/.test(ref2)){var nt2=(rows[ri2+1]||"").trim().split(" ")[0];if(/^[A-Z0-9]+$/i.test(nt2))ref2+=nt2.toUpperCase()}
+    if(!(ref2 in M2)){M2[ref2]=0;ord2.push(ref2)}M2[ref2]+=q2}});
    if(!tn||!dst||!ord2.length||mx2!=ni2){SB("No pude leer la transferencia del PDF. Falta o no coincide: "+[!tn?"número de transferencia":"",!dst?"almacén destino":"",!ord2.length?"líneas de productos":"",mx2!=ni2?"numeración de ítems":""].filter(Boolean).join(", ")+". Pásame ese PDF para ajustar la lectura.");return}
    var sm2=ord2.reduce(function(a,c){return a+M2[c]},0);if(tot2!=null&&tot2!=sm2){SB("El total leído ("+sm2+") no coincide con el TOTAL de la transferencia ("+tot2+"). No cargué la transferencia.");return}
    var nb2=ord2.filter(function(p){return!inM(p)}).sort();if(nb2.length){SB("No cargué la transferencia: "+nb2.length+" código(s) no están en el maestro de artículos: "+nb2.slice(0,30).join(", ")+".");return}
@@ -1492,7 +1498,7 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.
    // patrón de abajo y se ignora sola, sin necesidad de unirla a la
    // anterior (cantidad/precio ya vienen en la primera línea del ítem).
    var n3="",cl3="",fe3="",M3={},ord3=[],cand3=0,nf3=0,TOTWORD=/^(sub)?total:?$|^iva:?$|^descuento:?$|^flete:?$|^env[ií]o:?$/i;
-   rows.forEach(function(s){var m3,c3,q3;
+   rows.forEach(function(s,ri3){var m3,c3,q3;
     if(!n3&&(m3=s.match(/Presupuesto\s*N?[°º]?:\s*(\S+)/i)))n3=m3[1];
     if(!cl3&&(m3=s.match(/Cliente:\s*(.+?)(?:\s+(?:PRESUPUESTO|RUC|C[EÉ]DULA)\b|$)/i)))cl3=m3[1].trim();
     if(!fe3&&(m3=s.match(/FECHA:\s*(\d\d)-(\d\d)-(\d{4})/i)))fe3=m3[3]+"-"+m3[2]+"-"+m3[1];
@@ -1510,6 +1516,10 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.
     }else if(m3=s.match(/^\d+\s+(?:[A-Z]{1,4}\s+)?(\S+)\s+.+?\s+(\d+(?:[.,]\d+)?)\s+\d+(?:[.,]\d+)?\s+(?:\d+(?:[.,]\d+)?\s*%\s+)?\d+(?:[.,]\d+)?\s*\$\s*$/)){
      c3=m3[1].toUpperCase();q3=Math.round(parseFloat(m3[2].replace(",",".")));
     }
+    // Igual que en Transferencia: un código largo puede envolver a una línea
+    // aparte si no cabe en la columna "Ref." — se completa con el primer
+    // token de la fila siguiente cuando el capturado queda en un guion colgante.
+    if(c3&&/-$/.test(c3)){var nt3=(rows[ri3+1]||"").trim().split(" ")[0];if(/^[A-Z0-9]+$/i.test(nt3))c3+=nt3.toUpperCase()}
     if(c3&&q3>0){if(!(c3 in M3)){M3[c3]=0;ord3.push(c3)}M3[c3]+=q3;nf3++}
    });
    if(!n3||!cl3||!ord3.length){SB("No pude leer el presupuesto del PDF. Falta: "+[!n3?"número de presupuesto":"",!cl3?"cliente":"",!ord3.length?"líneas de productos":""].filter(Boolean).join(", ")+". Pásame ese PDF para ajustar la lectura.");return}
