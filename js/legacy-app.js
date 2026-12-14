@@ -1571,11 +1571,16 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.
     // que sí se lograron leer bien (nf3), se rechaza la carga — así una
     // línea con formato raro ya no se pierde en silencio.
     var firstTok=s.split(" ")[0];
-    if(!TOTWORD.test(firstTok)&&(/\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?%\s+\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s*$/.test(s)||/\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s+(?:\d+(?:[.,]\d+)?\s*%\s+)?\d+(?:[.,]\d+)?\s*\$\s*$/.test(s)))cand3++;
+    if(!TOTWORD.test(firstTok)&&(/\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?%\s+\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s*$/.test(s)||/\d+(?:[.,]\d+)?\s+\d+(?:[.,]\d+)?\s+(?:\d+(?:[.,]\d+)?\s*%\s+)?(?:\d+(?:[.,]\d+)?\s*%\s+)?\d+(?:[.,]\d+)?\s*\$\s*$/.test(s)))cand3++;
     if(m3=s.match(/^(\S+)\s+.+?\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)%\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)\s*$/)){
      c3=m3[1].toUpperCase();q3=Math.round(parseFloat(m3[2].replace(",",".")));pu3=parseFloat(m3[3].replace(",","."));dt3=parseFloat(m3[4].replace(",","."));iv3=parseFloat(m3[5].replace(",","."));im3=parseFloat(m3[6].replace(",","."));
-    }else if(m3=s.match(/^\d+\s+(?:[A-Z]{1,4}\s+)?(\S+)\s+.+?\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)\s+(?:(\d+(?:[.,]\d+)?)\s*%\s+)?(\d+(?:[.,]\d+)?)\s*\$\s*$/)){
-     c3=m3[1].toUpperCase();q3=Math.round(parseFloat(m3[2].replace(",",".")));pu3=parseFloat(m3[3].replace(",","."));dt3=m3[4]!=null?parseFloat(m3[4].replace(",",".")):0;iv3=null;im3=parseFloat(m3[5].replace(",","."));
+    }else if(m3=s.match(/^\d+\s+(?:[A-Z]{1,4}\s+)?(\S+)\s+.+?\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)\s+(?:(\d+(?:[.,]\d+)?)\s*%\s+)?(?:(\d+(?:[.,]\d+)?)\s*%\s+)?(\d+(?:[.,]\d+)?)\s*\$\s*$/)){
+     // Dto. e IVA pueden venir como DOS "%" distintos en la misma línea (p.ej.
+     // "108 0.39000 5.13 % 15.00 % 39.96 $" = Cant Precio Dto% IVA% Importe$).
+     // Cuando solo hay un "%" (Dto. en blanco), se asume que es el IVA.
+     c3=m3[1].toUpperCase();q3=Math.round(parseFloat(m3[2].replace(",",".")));pu3=parseFloat(m3[3].replace(",","."));
+     if(m3[5]!=null){dt3=parseFloat(m3[4].replace(",","."));iv3=parseFloat(m3[5].replace(",","."))}else{dt3=0;iv3=m3[4]!=null?parseFloat(m3[4].replace(",",".")):null}
+     im3=parseFloat(m3[6].replace(",","."));
     }
     // Igual que en Transferencia: un código largo puede envolver a una línea
     // aparte si no cabe en la columna "Ref." — se completa con el primer
