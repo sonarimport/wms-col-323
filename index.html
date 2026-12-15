@@ -74,7 +74,7 @@
 <div class="sec" id="t-dsp"><div class="card"><div class="row"><input id="dp" placeholder="Código de producto"><input id="dq" type="number" min="1" placeholder="Cantidad"><label><input type="checkbox" id="dx"> Incluir caducados</label><button id="dgo">Calcular</button></div><div id="dr"></div></div><div class="card" style="margin-top:10px"><div class="row"><b>Pedidos de picking</b><span class="sp"></span></div><p class="hint" id="pkm" style="margin:6px 0"></p>
 <details id="pkadm" open hidden style="border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:0 10px"><summary style="cursor:pointer;padding:10px 0;font-weight:600">⚙ Cargar pedido, reportes y pickers</summary><div style="padding-bottom:12px">
 <div class="hint" style="font-weight:600;margin:0 0 4px">Cargar nuevo pedido</div>
-<div class="row" id="pka" hidden><label class="btn" style="margin-right:6px">Cargar pedido desde Excel<input type="file" id="pkf" accept=".xlsx,.xls" hidden></label><select id="pkpb" title="Picker del pedido (opcional: déjalo en blanco para que el pedido quede disponible y cualquier picker lo tome)" style="margin-right:6px"><option value="">Sin asignar (al grupo disponible)</option></select><label class="btn" style="margin-right:6px">Cargar pedido en PDF<input type="file" id="pkp" accept=".pdf" hidden></label><button id="pkt" class="g">Descargar plantilla</button></div>
+<div class="row" id="pka" hidden><label class="btn" style="margin-right:6px">Cargar pedido desde Excel<input type="file" id="pkf" accept=".xlsx,.xls" hidden></label><label class="btn" style="margin-right:6px">Cargar pedido en PDF<input type="file" id="pkp" accept=".pdf" hidden></label><button id="pkt" class="g">Descargar plantilla</button></div>
 <div class="hint" style="font-weight:600;margin:10px 0 4px">Reportes (Excel)</div>
 <div class="row"><button id="pkms" class="g" hidden title="Excel con cada producto pendiente por falta de stock, en pedidos de picking abiertos (sin finalizar)">Pendientes por falta de stock (Excel)</button><button id="pkpp" class="g" hidden title="Excel con los pedidos que ahora mismo nadie ha tomado (están sin asignar): una pestaña resumen por pedido y otra con el detalle línea por línea (código, descripción y cantidades)">Pedidos sin tomar (Excel)</button></div>
 <div class="hint" style="font-weight:600;margin:10px 0 4px">Pickers (solo administrador)</div>
@@ -119,5 +119,5 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&
 </div><!-- /#app-root -->
 <script>(function(){var s=document.getElementById("splash");if(!s)return;function c(){s.style.opacity=0;setTimeout(function(){s.hidden=true},520)}s.onclick=c;setTimeout(c,3000)})()</script>
 <script type="module" src="js/auth-shim.js?v=20261207s"></script>
-<script defer src="js/legacy-app.js?v=20261214b"></script>
+<script defer src="js/legacy-app.js?v=20261214c"></script>
 </body></html>
