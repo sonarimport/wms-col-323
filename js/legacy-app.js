@@ -1527,19 +1527,20 @@ function pkPendRender(o){PKPEND=o;var w=$("pkprev");if(!w)return;
   +"</div>"
   +"<div class='row' style='margin-top:10px;gap:8px;align-items:center;flex-wrap:wrap'>"
   +(o.assignable?"<select id='pkpvb' title='Picker del pedido (opcional: déjalo en blanco para que el pedido quede disponible y cualquier picker lo tome)' style='margin-right:2px'><option value=''>Sin asignar (al grupo disponible)</option></select>":"")
+  +"<textarea id='pkpob' rows='2' placeholder='Observación para la hoja de picking (opcional)' title='Se mostrará en la hoja de picking (PDF, Excel y pantalla)' style='flex:1 1 220px;min-width:180px;max-width:360px;resize:vertical;font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:6px'>"+esc((o.data&&o.data.ob)||"")+"</textarea>"
   +"<button id='pkpOK'>Confirmar y cargar</button><button id='pkpNo' class='g'>Cancelar</button></div></div>";
  if(o.assignable)pkpFill();
 }
 $("pkprev").onclick=function(e){var t=e.target;if(!PKPEND)return;
  if(t.id=="pkpNo"){pkPendClose();say("Carga cancelada. El documento no se guardó.","ok");return}
- if(t.id=="pkpOK"){var P=PKPEND,selEl=$("pkpvb"),pkFinal=selEl?selEl.value:"";if(selEl)P.data.as=pkFinal;pkPendClose();run(async function(){await retry(function(){return db.doc(P.path).set(P.data)});P.onSaved(pkFinal)})}
+ if(t.id=="pkpOK"){var P=PKPEND,selEl=$("pkpvb"),pkFinal=selEl?selEl.value:"";if(selEl)P.data.as=pkFinal;var obEl=$("pkpob");if(obEl)P.data.ob=obEl.value.trim();pkPendClose();run(async function(){await retry(function(){return db.doc(P.path).set(P.data)});P.onSaved(pkFinal)})}
 };
 $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.pdfUrl){try{URL.revokeObjectURL(PKPEND.pdfUrl)}catch(ux){}}var pdfUrl=URL.createObjectURL(f);var r=new FileReader();r.onload=function(e){run(async function(){if(!SUP)return;
   await pdfLib();var d=await pdfjsLib.getDocument({data:new Uint8Array(e.target.result)}).promise,rows=[],rowsX=[];
   for(var pg=1;pg<=d.numPages;pg++){var tc=await(await d.getPage(pg)).getTextContent(),m=[];tc.items.forEach(function(it){if(!it.str.trim())return;var y=Math.round(it.transform[5]),rw=m.find(function(a){return Math.abs(a.y-y)<=2});if(!rw){rw={y:y,a:[]};m.push(rw)}rw.a.push({x:it.transform[4],s:it.str})});m.sort(function(a,b){return b.y-a.y});m.forEach(function(rw){var sa=rw.a.sort(function(a,b){return a.x-b.x});rows.push(sa.map(function(a){return a.s.trim()}).join(" ").replace(/\s+/g," ").trim());rowsX.push(sa)})}
   if(rows.some(function(s){return/Transferencias de Stock/i.test(s)})){
    var tn="",org="",dst="",trp="",fe2="",hh2="",m2;rows.forEach(function(s){if(!tn&&(m2=s.match(/Transferencias de Stock\s+(\S+)/i)))tn=m2[1];if(!org&&(m2=s.match(/Almac[eé]n Origen:\s*(.+)/i)))org=m2[1].trim();if(!dst&&(m2=s.match(/Almac[eé]n Destino:\s*(.+)/i)))dst=m2[1].trim();if(!fe2&&(m2=s.match(/Fecha:\s*(\d\d)-(\d\d)-(\d{4})/)))fe2=m2[3]+"-"+m2[2]+"-"+m2[1];if(!hh2&&(m2=s.match(/Hora:\s*(\d\d):(\d\d)/)))hh2=m2[1]+":"+m2[2];if(!trp&&(m2=s.match(/^Transportista:\s*(.+)/i)))trp=m2[1].trim()});
-   var M2={},ord2=[],mx2=0,ni2=0,tot2=null;rows.forEach(function(s,ri2){var m3;if(m3=s.match(/^TOTAL:\s*(\d+)/i)){tot2=parseInt(m3[1],10);return}if(m3=s.match(/^(\d+)\s+(\S+)\s+.*\s+(\d+)\s+-\s+-\s+-\s+.+$/)){ni2++;var it2=+m3[1],ref2=m3[2].toUpperCase(),q2=Math.round(parseFloat(m3[3]));mx2=Math.max(mx2,it2);
+   var M2={},ord2=[],mx2=0,ni2=0,tot2=null;rows.forEach(function(s,ri2){var m3;if(m3=s.match(/^TOTAL:\s*(\d+)/i)){tot2=parseInt(m3[1],10);return}if(m3=s.match(/^(\d+)\s+(\S+)\s+.*\s+(\d+)\s+(?:\S+\s+){1,3}\S+$/)){ni2++;var it2=+m3[1],ref2=m3[2].toUpperCase(),q2=Math.round(parseFloat(m3[3]));mx2=Math.max(mx2,it2);
     // Un código largo (ej. F-FRA0970-1000) puede no caber en la columna "Ref."
     // y envolver a una línea aparte: el lector de PDF lo entrega como fila
     // separada ("1000"). Si el código capturado queda cortado en un guion
