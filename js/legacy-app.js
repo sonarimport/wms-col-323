@@ -1540,13 +1540,30 @@ $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.
   for(var pg=1;pg<=d.numPages;pg++){var tc=await(await d.getPage(pg)).getTextContent(),m=[];tc.items.forEach(function(it){if(!it.str.trim())return;var y=Math.round(it.transform[5]),rw=m.find(function(a){return Math.abs(a.y-y)<=2});if(!rw){rw={y:y,a:[]};m.push(rw)}rw.a.push({x:it.transform[4],s:it.str})});m.sort(function(a,b){return b.y-a.y});m.forEach(function(rw){var sa=rw.a.sort(function(a,b){return a.x-b.x});rows.push(sa.map(function(a){return a.s.trim()}).join(" ").replace(/\s+/g," ").trim());rowsX.push(sa)})}
   if(rows.some(function(s){return/Transferencias de Stock/i.test(s)})){
    var tn="",org="",dst="",trp="",fe2="",hh2="",m2;rows.forEach(function(s){if(!tn&&(m2=s.match(/Transferencias de Stock\s+(\S+)/i)))tn=m2[1];if(!org&&(m2=s.match(/Almac[eé]n Origen:\s*(.+)/i)))org=m2[1].trim();if(!dst&&(m2=s.match(/Almac[eé]n Destino:\s*(.+)/i)))dst=m2[1].trim();if(!fe2&&(m2=s.match(/Fecha:\s*(\d\d)-(\d\d)-(\d{4})/)))fe2=m2[3]+"-"+m2[2]+"-"+m2[1];if(!hh2&&(m2=s.match(/Hora:\s*(\d\d):(\d\d)/)))hh2=m2[1]+":"+m2[2];if(!trp&&(m2=s.match(/^Transportista:\s*(.+)/i)))trp=m2[1].trim()});
-   var M2={},ord2=[],mx2=0,ni2=0,tot2=null;rows.forEach(function(s,ri2){var m3;if(m3=s.match(/^TOTAL:\s*(\d+)/i)){tot2=parseInt(m3[1],10);return}if(m3=s.match(/^(\d+)\s+(\S+)\s+.*\s+(\d+)\s+(?:\S+\s+){1,3}\S+$/)){ni2++;var it2=+m3[1],ref2=m3[2].toUpperCase(),q2=Math.round(parseFloat(m3[3]));mx2=Math.max(mx2,it2);
+   // La columna "Estado" trae texto libre (1 a varias palabras: "Pendiente",
+   // "Revisado", "Por revisar"…), así que contar palabras de cola no es
+   // confiable. Para ubicar la cantidad sin ambigüedad (y sin confundirla con
+   // un número que forme parte del nombre del producto, ej. "X 90 ml"),
+   // se usa la posición horizontal real de la columna "Cant." tomada del
+   // encabezado del propio PDF.
+   var cantX2=null;{var hIdx2=rows.findIndex(function(s){return/^#\s+Ref\.?\s+Nombre\s+Cant/i.test(s)});if(hIdx2>=0&&rowsX[hIdx2]){var hc2=rowsX[hIdx2].filter(function(a){return/^Cant\.?$/i.test(a.s)});if(hc2.length)cantX2=hc2[0].x}}
+   var M2={},ord2=[],mx2=0,ni2=0,tot2=null;rows.forEach(function(s,ri2){var m3;if(m3=s.match(/^TOTAL:\s*(\d+)/i)){tot2=parseInt(m3[1],10);return}
+    var st2=s.match(/^(\d+)\s+(\S+)\s+/);if(!st2)return;
+    var q2=null;
+    if(cantX2!=null&&rowsX[ri2]){var cand2=rowsX[ri2].filter(function(a){return/^\d+(\.\d+)?$/.test(a.s)}).map(function(a){return{v:parseFloat(a.s),d:Math.abs(a.x-cantX2)}}).sort(function(a,b){return a.d-b.d});if(cand2.length&&cand2[0].d<=30)q2=Math.round(cand2[0].v)}
+    if(q2==null){
+     // Respaldo por texto (sin coordenadas de columna disponibles): asume
+     // que, tras la cantidad, quedan entre 1 y 4 palabras de cola.
+     if(!(m3=s.match(/^(\d+)\s+(\S+)\s+.*\s+(\d+)\s+(?:\S+\s+){1,3}\S+$/)))return;
+     q2=Math.round(parseFloat(m3[3]))
+    }
+    ni2++;var it2=+st2[1],ref2=st2[2].toUpperCase();mx2=Math.max(mx2,it2);
     // Un código largo (ej. F-FRA0970-1000) puede no caber en la columna "Ref."
     // y envolver a una línea aparte: el lector de PDF lo entrega como fila
     // separada ("1000"). Si el código capturado queda cortado en un guion
     // colgante, se completa con el primer token de la fila siguiente.
     if(/-$/.test(ref2)){var nt2=(rows[ri2+1]||"").trim().split(" ")[0];if(/^[A-Z0-9]+$/i.test(nt2))ref2+=nt2.toUpperCase()}
-    if(!(ref2 in M2)){M2[ref2]=0;ord2.push(ref2)}M2[ref2]+=q2}});
+    if(!(ref2 in M2)){M2[ref2]=0;ord2.push(ref2)}M2[ref2]+=q2});
    if(!tn||!dst||!ord2.length||mx2!=ni2){SB("No pude leer la transferencia del PDF. Falta o no coincide: "+[!tn?"número de transferencia":"",!dst?"almacén destino":"",!ord2.length?"líneas de productos":"",mx2!=ni2?"numeración de ítems":""].filter(Boolean).join(", ")+". Pásame ese PDF para ajustar la lectura.");return}
    var sm2=ord2.reduce(function(a,c){return a+M2[c]},0);if(tot2!=null&&tot2!=sm2){SB("El total leído ("+sm2+") no coincide con el TOTAL de la transferencia ("+tot2+"). No cargué la transferencia.");return}
    var nb2=ord2.filter(function(p){return!inM(p)}).sort();if(nb2.length){SB("No cargué la transferencia: "+nb2.length+" código(s) no están en el maestro de artículos: "+nb2.slice(0,30).join(", ")+".");return}
