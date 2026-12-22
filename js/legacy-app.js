@@ -595,7 +595,7 @@ async function locXlsx(){var wb=XLSX.utils.book_new(),head=["Código","Sección"
   else L.forEach(function(l){rows.push([x.c,x.s,x.k,x.n,x.m||"",estado,ocup,pct,l.p,l.d,l.l,ser(l.e),ser(l.f),l.q])})});
  var w=XLSX.utils.aoa_to_sheet(rows);w["!cols"]=[{wch:10},{wch:9},{wch:9},{wch:8},{wch:8},{wch:10},{wch:9},{wch:14},{wch:12},{wch:30},{wch:12},{wch:12},{wch:12},{wch:10}];
  XLSX.utils.book_append_sheet(wb,w,"Layout");await dlx("Layout_ubicaciones_"+loc().slice(0,10)+".xlsx",wb)}
-async function pkFaltXlsx(){var hoy=loc().slice(0,10),head=["Pedido","Cliente","Ciudad/Grupo","Cargado","Días abierto","Código","Descripción","Pedida","Ya despachada","Pendiente","Disponible ahora","Falta","Asignado a"],rows=[head];
+async function pkFaltXlsx(){var hoy=loc().slice(0,10),head=["PEDIDO","CLIENTE","CIUDAD/GRUPO","CARGADO","DIAS ABIERTO","CODIGO","DESCRIPCION","CANTIDAD","YA DESPACHADA","PENDIENTE","DISPONIBLE AHORA","FALTA","ASIGNADO A"],rows=[head];
  Object.keys(PK).forEach(function(id){var o=PK[id];if(o.fin)return;
   (o.L||[]).forEach(function(x){if(x.ok)return;var disp=x.d||0,rem=x.q-disp;if(rem<=0)return;var a=alloc(x.p,rem,false),falta=a.m,dispo=rem-falta;if(falta<=0)return;
    var dias=Math.max(0,Math.round((Date.parse(hoy)-Date.parse((o.t||hoy).slice(0,10)))/86400000));
