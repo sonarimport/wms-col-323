@@ -599,7 +599,7 @@ async function pkFaltXlsx(){var hoy=loc().slice(0,10),head=["Pedido","Cliente","
  Object.keys(PK).forEach(function(id){var o=PK[id];if(o.fin)return;
   (o.L||[]).forEach(function(x){if(x.ok)return;var disp=x.d||0,rem=x.q-disp;if(rem<=0)return;var a=alloc(x.p,rem,false),falta=a.m,dispo=rem-falta;if(falta<=0)return;
    var dias=Math.max(0,Math.round((Date.parse(hoy)-Date.parse((o.t||hoy).slice(0,10)))/86400000));
-   rows.push([o.n,o.cl||"",o.g||"",(o.t||"").replace("T"," ").slice(0,16),dias,x.p,(PROD[x.p]||[{d:""}])[0].d,x.q,disp,rem,dispo,falta,asl(o).map(pkName).join(", ")||"Sin asignar"])})});
+   rows.push([o.n,o.cl||"",o.g||"",(o.t||"").replace("T"," ").slice(0,16),dias,x.p,pdesc(x.p),x.q,disp,rem,dispo,falta,asl(o).map(pkName).join(", ")||"Sin asignar"])})});
  if(rows.length==1){say("No hay líneas pendientes por falta de stock en este momento.","ok");return}
  var wb=XLSX.utils.book_new(),w=XLSX.utils.aoa_to_sheet(rows);w["!cols"]=[{wch:10},{wch:22},{wch:14},{wch:16},{wch:11},{wch:10},{wch:30},{wch:9},{wch:12},{wch:10},{wch:12},{wch:8},{wch:22}];
  XLSX.utils.book_append_sheet(wb,w,"Falta stock");await dlx("Pedidos_pendientes_por_falta_de_stock_"+hoy+".xlsx",wb)}
@@ -607,7 +607,7 @@ async function pkPoolXlsx(){var hoy=loc().slice(0,10),head=["Pedido","Guía","Cl
  dhead=["Pedido","Guía","Cliente","Ciudad","Cargado","Días abierto","Código","Descripción","Cantidad pedida","Ya despachada","Pendiente por tomar"],drows=[];
  Object.keys(PK).forEach(function(id){var o=PK[id];if(o.fin)return;var L=o.L||[],np=0,up=0,tq=0,dias=Math.max(0,Math.round((Date.parse(hoy)-Date.parse((o.t||hoy).slice(0,10)))/86400000));
   L.forEach(function(x){tq+=x.q;if(!x.ok&&lasl(o,x).length==0){np++;var disp=x.d||0,rem=x.q-disp;up+=rem;
-   drows.push({r:[o.n,o.g||"",o.cl||"",o.c||"",(o.t||"").replace("T"," ").slice(0,16),dias,x.p,(PROD[x.p]||[{d:""}])[0].d,x.q,disp,rem],t:o.t||""})}});
+   drows.push({r:[o.n,o.g||"",o.cl||"",o.c||"",(o.t||"").replace("T"," ").slice(0,16),dias,x.p,pdesc(x.p),x.q,disp,rem],t:o.t||""})}});
   if(!np)return;
   rows.push({r:[o.n,o.g||"",o.cl||"",o.c||"",(o.t||"").replace("T"," ").slice(0,16),np,L.length,up,tq],t:o.t||""})});
  if(!rows.length){say("No hay pedidos pendientes por tomar en este momento.","ok");return}
