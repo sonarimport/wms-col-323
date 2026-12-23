@@ -595,11 +595,11 @@ async function locXlsx(){var wb=XLSX.utils.book_new(),head=["Código","Sección"
   else L.forEach(function(l){rows.push([x.c,x.s,x.k,x.n,x.m||"",estado,ocup,pct,l.p,l.d,l.l,ser(l.e),ser(l.f),l.q])})});
  var w=XLSX.utils.aoa_to_sheet(rows);w["!cols"]=[{wch:10},{wch:9},{wch:9},{wch:8},{wch:8},{wch:10},{wch:9},{wch:14},{wch:12},{wch:30},{wch:12},{wch:12},{wch:12},{wch:10}];
  XLSX.utils.book_append_sheet(wb,w,"Layout");await dlx("Layout_ubicaciones_"+loc().slice(0,10)+".xlsx",wb)}
-async function pkFaltXlsx(){var hoy=loc().slice(0,10),head=["Pedido","Cliente","Ciudad/Grupo","Cargado","Días abierto","Código","Descripción","Pedida","Ya despachada","Pendiente","Disponible ahora","Falta","Asignado a"],rows=[head];
+async function pkFaltXlsx(){var hoy=loc().slice(0,10),head=["PEDIDO","CLIENTE","CIUDAD/GRUPO","CARGADO","DIAS ABIERTO","CODIGO","DESCRIPCION","CANTIDAD","YA DESPACHADA","PENDIENTE","DISPONIBLE AHORA","FALTA","ASIGNADO A"],rows=[head];
  Object.keys(PK).forEach(function(id){var o=PK[id];if(o.fin)return;
   (o.L||[]).forEach(function(x){if(x.ok)return;var disp=x.d||0,rem=x.q-disp;if(rem<=0)return;var a=alloc(x.p,rem,false),falta=a.m,dispo=rem-falta;if(falta<=0)return;
    var dias=Math.max(0,Math.round((Date.parse(hoy)-Date.parse((o.t||hoy).slice(0,10)))/86400000));
-   rows.push([o.n,o.cl||"",o.g||"",(o.t||"").replace("T"," ").slice(0,16),dias,x.p,(PROD[x.p]||[{d:""}])[0].d,x.q,disp,rem,dispo,falta,asl(o).map(pkName).join(", ")||"Sin asignar"])})});
+   rows.push([o.n,o.cl||"",o.g||"",(o.t||"").replace("T"," ").slice(0,16),dias,x.p,pdesc(x.p),x.q,disp,rem,dispo,falta,asl(o).map(pkName).join(", ")||"Sin asignar"])})});
  if(rows.length==1){say("No hay líneas pendientes por falta de stock en este momento.","ok");return}
  var wb=XLSX.utils.book_new(),w=XLSX.utils.aoa_to_sheet(rows);w["!cols"]=[{wch:10},{wch:22},{wch:14},{wch:16},{wch:11},{wch:10},{wch:30},{wch:9},{wch:12},{wch:10},{wch:12},{wch:8},{wch:22}];
  XLSX.utils.book_append_sheet(wb,w,"Falta stock");await dlx("Pedidos_pendientes_por_falta_de_stock_"+hoy+".xlsx",wb)}
@@ -607,7 +607,7 @@ async function pkPoolXlsx(){var hoy=loc().slice(0,10),head=["Pedido","Guía","Cl
  dhead=["Pedido","Guía","Cliente","Ciudad","Cargado","Días abierto","Código","Descripción","Cantidad pedida","Ya despachada","Pendiente por tomar"],drows=[];
  Object.keys(PK).forEach(function(id){var o=PK[id];if(o.fin)return;var L=o.L||[],np=0,up=0,tq=0,dias=Math.max(0,Math.round((Date.parse(hoy)-Date.parse((o.t||hoy).slice(0,10)))/86400000));
   L.forEach(function(x){tq+=x.q;if(!x.ok&&lasl(o,x).length==0){np++;var disp=x.d||0,rem=x.q-disp;up+=rem;
-   drows.push({r:[o.n,o.g||"",o.cl||"",o.c||"",(o.t||"").replace("T"," ").slice(0,16),dias,x.p,(PROD[x.p]||[{d:""}])[0].d,x.q,disp,rem],t:o.t||""})}});
+   drows.push({r:[o.n,o.g||"",o.cl||"",o.c||"",(o.t||"").replace("T"," ").slice(0,16),dias,x.p,pdesc(x.p),x.q,disp,rem],t:o.t||""})}});
   if(!np)return;
   rows.push({r:[o.n,o.g||"",o.cl||"",o.c||"",(o.t||"").replace("T"," ").slice(0,16),np,L.length,up,tq],t:o.t||""})});
  if(!rows.length){say("No hay pedidos pendientes por tomar en este momento.","ok");return}
@@ -1341,10 +1341,10 @@ function pkScan(v){v=String(v||"").trim();if(!v)return;var U=v.toUpperCase();
  say("Correcto: "+p+" lote "+l+" en "+PKLOC+". Confirma la cantidad ("+um(p)+") y pulsa Enter.","ok")}
 function pkStk(a){if(!a||!a.t||!a.t.length)return"";return" <small class='hint'>· stock en ubicación: "+a.t.map(function(r){var s=0,p=r.l.p;(PROD[p]||[]).forEach(function(y){if(y.u==r.l.u)s+=y.q});return"<b>"+esc(r.l.u)+"</b> "+(s||r.l.q)}).join(" · ")+"</small>"}
 function pkInfo(a){return(a.t.length?a.t.map(function(r){return"<b>"+r.l.u+"</b> "+esc(r.l.l)+" <span class='"+cls(r.l.f)+"'>"+fmt(r.l.f)+"</span> ×"+r.q}).join(" + "):"<span class='hint'>sin stock</span>")+(a.m>0?" <span class='bad'>(faltan "+a.m+")</span>":"")}
-function pkQty(id,i,q){var v=PKQ[id+"|"+i];v=v==null?q:Math.round(num(v));return Math.max(1,Math.min(q,v||q))}
+function pkQty(id,i,q){var v=PKQ[id+"|"+i];if(v==null)return Math.max(1,q);v=Math.round(num(v));if(!v)v=q;v=Math.max(1,v);var o=PK[id];if(o&&o.src=="transfer")return v;return Math.min(q,v)}
 var PKOPEN={};
 function pkFold(){var b=$("pkl");if(!b)return;Array.prototype.slice.call(b.children).forEach(function(el){if(!el.classList||!el.classList.contains("rb")||!el.dataset.id)return;var id=el.dataset.id,o=PK[id];if(!o)return;var L=o.L||[],dn=L.filter(function(x){return x.ok}).length,st=o.fin?"✔ Picking finalizado":(dn==L.length?"Completo, falta Fin picking":"En curso"),ps=asl(o).map(pkName).join(", "),d=document.createElement("details");d.className="pkfold";d.dataset.id=id;d.style.cssText="border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:0 10px";if(PKOPEN[id])d.open=true;var s=document.createElement("summary");s.style.cssText="cursor:pointer;padding:10px 0;font-weight:600";s.innerHTML="📁 "+esc(o.n)+" <span class='hint' style='font-weight:400'>· "+esc(o.cl||"")+" · "+dn+"/"+L.length+" líneas · "+esc(st)+(ps?" · picker "+esc(ps):"")+" · "+esc((o.t||"").replace("T"," ").slice(0,16))+"</span>";d.appendChild(s);b.insertBefore(d,el);el.style.border="none";el.style.padding="0";d.appendChild(el);d.ontoggle=function(){if(d.open)PKOPEN[id]=1;else delete PKOPEN[id]}})}
-function pkLineVis(o,x){return true}
+function pkLineVis(o,x){return lasl(o,x).indexOf(PKUSR)>=0}
 // Lista de "carpetas"/pickers disponibles para navegar en Carpeta 2 y para
 // asignar en Carpeta 1: roles con picking (pick/sup/sup_mp), el dueño, los
 // pickers virtuales de texto libre, y cualquier otro UID que ya tenga algún
@@ -1355,7 +1355,7 @@ function pkDrawNav(){var e=$("pknav");if(!e)return;
  if(!SUP){e.innerHTML="<div class='sbn'><button class='pksb"+(PKSUB=="pend"?" on":"")+"' data-s='pend'>Pendiente</button><button class='pksb"+(PKSUB=="fin"?" on":"")+"' data-s='fin'>Finalizado</button></div>";return}
  var top="<div class='sbn'><button class='pkfd"+(PKFOLD=="c1"?" on":"")+"' data-f='c1'>📥 Pedidos pendientes de tarea</button><button class='pkfd"+(PKFOLD=="c2"?" on":"")+"' data-f='c2'>📋 Pedidos con picking</button></div>";
  if(PKFOLD=="c1"){e.innerHTML=top;return}
- if(!PKUSR){var L=pkFolderUsers();e.innerHTML=top+"<div class='sc'>"+(L.length?L.map(function(u){var np=Object.keys(PK).filter(function(k){return!PK[k].fin&&asl(PK[k]).indexOf(u)>=0}).length,nf=Object.keys(PK).filter(function(k){return PK[k].fin&&asl(PK[k]).indexOf(u)>=0}).length;return"<button class='g pkuf' data-u='"+esc(u)+"' style='display:block;width:100%;text-align:left;margin-bottom:6px'>👤 <b>"+esc(pkName(u))+"</b> <span class='hint'>· "+np+" pendiente(s) · "+nf+" finalizado(s)</span></button>"}).join(""):"<p class='hint'>No hay pickers configurados todavía.</p>")+"</div>";return}
+ if(!PKUSR){var L=pkFolderUsers();e.innerHTML=top+"<div class='sc'>"+(L.length?L.map(function(u){var np=Object.keys(PK).filter(function(k){return!PK[k].fin&&pkEff(PK[k],u)}).length,nf=Object.keys(PK).filter(function(k){return PK[k].fin&&asl(PK[k]).indexOf(u)>=0}).length;return"<button class='g pkuf' data-u='"+esc(u)+"' style='display:block;width:100%;text-align:left;margin-bottom:6px'>👤 <b>"+esc(pkName(u))+"</b> <span class='hint'>· "+np+" pendiente(s) · "+nf+" finalizado(s)</span></button>"}).join(""):"<p class='hint'>No hay pickers configurados todavía.</p>")+"</div>";return}
  e.innerHTML=top+"<div class='row' style='margin:4px 0'><button class='g pkback'>← Carpetas</button><b>👤 "+esc(pkName(PKUSR))+"</b></div><div class='sbn'><button class='pksb"+(PKSUB=="pend"?" on":"")+"' data-s='pend'>Pendiente</button><button class='pksb"+(PKSUB=="fin"?" on":"")+"' data-s='fin'>Finalizado</button></div>"}
 function pkDraw(){var b=$("pkl");if(!b)return;pkNames();
  if(!SUP){PKFOLD="c2";PKUSR=UID}
@@ -1376,7 +1376,7 @@ function pkDraw(){var b=$("pkl");if(!b)return;pkNames();
   if(!KF.length){b.innerHTML="<p class='hint'>No hay pedidos de picking finalizados todavía.</p>";return}
   b.innerHTML=KF.map(function(id){var o=PK[id],L=o.L||[],dn=L.filter(function(x){return x.ok}).length;return"<div class='rb' data-id='"+esc(id)+"' style='margin-bottom:10px'><div class='row'><span><b>"+esc(o.n)+"</b>"+(o.cl?" · "+esc(o.cl):"")+" · cargado "+esc((o.t||"").replace("T"," ").slice(0,16))+" · <span class='bd ok'>✔ Picking finalizado</span> por "+esc(pkName(o.fin.by))+" "+esc((o.fin.t||"").replace("T"," "))+" · despachadas "+dn+"/"+L.length+"</span><span class='sp'></span>"+(ADMIN?"<button class='g pkr' data-id='"+esc(id)+"'>Reabrir picking</button>":"")+"</div><small class='hint'>"+L.map(function(x){return esc(x.p)+" ×"+(x.d!=null?x.d:x.q)}).join(" · ")+"</small></div>"}).join("");
   pkFold();return}
- var K=Object.keys(PK).filter(function(k){return!PK[k].fin&&asl(PK[k]).indexOf(uid)>=0}).sort(function(a,c){return PKASC?cmp(PK[a].t||"",PK[c].t||""):cmp(PK[c].t||"",PK[a].t||"")});
+ var K=Object.keys(PK).filter(function(k){return!PK[k].fin&&pkEff(PK[k],uid)}).sort(function(a,c){return PKASC?cmp(PK[a].t||"",PK[c].t||""):cmp(PK[c].t||"",PK[a].t||"")});
  var AT=null,ATS={},bar="";if(PKLOC){AT=pkRowsAt(PKLOC);if(!AT.length){var was=PKLOC,nx=pkNext();PKLOC="";PKALL=false;pkScM();AT=null;say("Listo en "+was+"."+(nx?" Siguiente ubicación: "+nx+".":" No quedan líneas pendientes."),"ok")}}
  if(AT){AT.forEach(function(r){ATS[r.id+"|"+r.i]=1});K=K.filter(function(k){return AT.some(function(r){return r.id==k})});
   bar="<div class='card' style='margin:6px 0 10px;padding:8px 10px;border:1px solid var(--okc)'><div class='row' style='margin:0;gap:8px'><span>Mostrando solo lo que toca tomar en <b>"+esc(PKLOC)+"</b> · "+AT.length+" línea(s)</span><span class='sp'></span><button class='g pkva'>"+(PKALL?"Ocultar contenido de ":"Ver todo lo que hay en ")+esc(PKLOC)+"</button><button class='g pkvx'>Ver todos mis pedidos</button></div>"+(PKALL?pkLocTable(PKLOC,AT):"")+"</div>"}
@@ -1385,12 +1385,13 @@ function pkDraw(){var b=$("pkl");if(!b)return;pkNames();
  var KD=K.filter(function(k){var l=PK[k].L||[];return l.length&&l.every(function(x){return x.ok})});K=K.filter(function(k){return KD.indexOf(k)<0});
  var hd=KD.length?"<details id='pkdn' style='margin-top:12px'"+(PKO?" open":"")+"><summary style='cursor:pointer'><b>📦 Pedidos despachados ("+KD.length+")</b> <span class='hint'>al despachar todas las líneas el pedido sale de la lista de trabajo; pulsa Fin picking para cerrarlo</span></summary>"+KD.map(function(id){var o=PK[id],L=o.L||[],by=L[L.length-1].by;return"<div class='rb' style='border-top:1px solid var(--line);padding:6px 0'><div class='row'><span><b>"+esc(o.n)+"</b> · cargado "+esc((o.t||"").replace("T"," ").slice(0,16))+" · <span class='bd ok'>✔ Completo</span> "+L.length+" línea(s) · <span class='bd warn'>falta Fin picking</span>"+(by?" · último despacho por "+esc(pkName(by)):"")+"</span><span class='sp'></span>"+(CAN?"<button class='pkf2' data-id='"+esc(id)+"'>Fin picking</button>":"")+"</div><small class='hint'>"+L.map(function(x,i){return esc(x.p)+" ×"+(x.d!=null?x.d:x.q)+(ADMIN&&!(x.P&&x.P.length)?" <button class='g pku2' data-id='"+esc(id)+"' data-i='"+i+"' style='font-size:11px;padding:1px 6px'>"+(PKU2==id+"|"+i?"¿Deshacer despacho?":"Deshacer")+"</button>":"")}).join(" · ")+"</small></div>"}).join("")+"</details>":"";
  b.innerHTML=bar+(K.length?"":"<p class='hint'>No hay pedidos de picking pendientes.</p>")+K.map(function(id){var o=PK[id],L=o.L||[],dn=L.filter(function(x){return x.ok}).length;
-  return"<div class='rb' data-id='"+esc(id)+"' style='margin-bottom:10px'><div class='row'><span><b>"+esc(o.n)+"</b> · cargado "+esc((o.t||"").replace("T"," ").slice(0,16))+(o.upd?" · <span class='bd warn'>actualizado "+esc((o.upd.t||"").replace("T"," ").slice(0,16))+"</span>":"")+" · avance "+dn+"/"+L.length+"</span><span class='sp'></span>"+(dn==L.length?"<span class='bd ok'>Completo</span>":"")+(VIS?"<button class='g pkh' data-id='"+esc(id)+"' title='PDF para imprimir, una página por picker'>Hoja de picking (PDF)</button><button class='g pkx' data-id='"+esc(id)+"' title='Excel listo para imprimir en A4, una pestaña por picker, con fotos si existen'>Hoja de picking (Excel A4)</button>":"")+(CAN&&PKF!=id&&dn==L.length?"<button class='pkf' data-id='"+esc(id)+"'>Fin picking</button>":"")+(ADMIN?"<button class='g pkd' data-id='"+esc(id)+"'>"+(PKD==id?"¿Eliminar?":"Eliminar")+"</button>":"")+"</div>"
+  return"<div class='rb' data-id='"+esc(id)+"' style='margin-bottom:10px'><div class='row'><span><b>"+esc(o.n)+"</b> · cargado "+esc((o.t||"").replace("T"," ").slice(0,16))+(o.upd?" · <span class='bd warn'>actualizado "+esc((o.upd.t||"").replace("T"," ").slice(0,16))+"</span>":"")+" · avance "+dn+"/"+L.length+"</span><span class='sp'></span>"+(dn==L.length?"<span class='bd ok'>Completo</span>":"")+(VIS?"<button class='g pkh' data-id='"+esc(id)+"' title='PDF para imprimir, una página por picker'>Hoja de picking (PDF)</button><button class='g pkx' data-id='"+esc(id)+"' title='Excel listo para imprimir en A4, una pestaña por picker, con fotos si existen'>Hoja de picking (Excel A4)</button>":"")+(CAN&&PKF!=id&&dn==L.length?"<button class='pkf' data-id='"+esc(id)+"'>Fin picking</button>":"")+(ADMIN?"<button class='g pkshb' data-id='"+esc(id)+"'>"+(PKSH==id?"Cerrar":"Aperturar picking para otro usuario")+"</button>":"")+(ADMIN?"<button class='g pkd' data-id='"+esc(id)+"'>"+(PKD==id?"¿Eliminar?":"Eliminar")+"</button>":"")+"</div>"
   +(o.ob?"<p class='bad' style='margin:6px 0 0'><b>📋 Observaciones:</b> "+esc(o.ob).replace(/\n/g,"<br>")+"</p>":"")
+  +(ADMIN&&PKSH==id?pkShareHtml(id,o):"")
   +(CAN&&PKF==id?"<div class='card' style='margin:8px 0;padding:10px;border:1px solid #b45309;background:#fff7e6;color:#1d2623'><b style='color:#b45309'>⚠ ¿Finalizar este picking?</b><br><span>"+(dn<L.length?"Aún tienes <b>"+(L.length-dn)+"</b> línea(s) sin despachar. Seguirán pendientes en el pedido, pero esta ventana se cerrará.":"Ya despachaste todas las líneas. Esta ventana se cerrará.")+" Si te equivocas, podrás reabrirlo.</span><div class='row' style='margin-top:8px;gap:8px'><button class='pkf2' data-id='"+esc(id)+"'>Sí, finalizar</button><button class='g pkfn'>Cancelar</button></div></div>":"")
   +L.map(function(x,i){var rm0=x.q-(x.P||[]).reduce(function(t,y){return t+y.q},0),qn=x.ok?0:pkQty(id,i,asl(x).length>1?rm0:x.q),a=x.ok?null:alloc(x.p,qn,false);return{x:x,i:i,qn:qn,a:a,z:a&&!a.t.length?1:0}}).sort(function(u,v){var ka=function(r){return r.a&&r.a.t.length?r.a.t[0].l.u:"~"};return u.z-v.z||cmp(rkey2(ka(u)),rkey2(ka(v)))||cmp(ka(u),ka(v))||u.i-v.i}).filter(function(r){return pkLineVis(o,r.x)&&(!AT||ATS[id+"|"+r.i])}).map(function(r){var x=r.x,i=r.i,qn=r.qn,a=r.a,d=(PROD[x.p]||[{d:""}])[0].d,bk=(x.P&&x.P.length)?x.P.map(function(y){return pkName(y.by)+" "+y.q}).join(" · "):"",mx=asl(x).length>1?x.q-(x.P||[]).reduce(function(t,y){return t+y.q},0):x.q;
    return"<div style='border-top:1px solid var(--line);padding:6px 0;overflow:hidden'>"+(x.ok?"":fotoHtml(x.p))+"<span style='font-size:12px;line-height:1.6'><b>"+esc(x.p)+"</b> "+esc(d)+(x.ok?"":" · "+(AT?pkInfoAt(a):pkInfo(a)))+" · pedida <b>"+x.q+"</b>"
-   +(x.ok?" · despachada <b>"+(x.d!=null?x.d:x.q)+"</b> <span class='bd ok'>✔ Despachado</span> <small class='hint'>por "+(bk?esc(bk):esc(pkName(x.by)))+(x.t?" · "+esc(x.t):"")+"</small>"+(ADMIN&&!(x.P&&x.P.length)?" <button class='g pku2' data-id='"+esc(id)+"' data-i='"+i+"' style='font-size:11px;padding:1px 6px'>"+(PKU2==id+"|"+i?"¿Deshacer despacho?":"Deshacer")+"</button>":""):(bk?" · llevan <b>"+x.d+"</b> de "+x.q+" <small class='hint'>("+esc(bk)+")</small>":"")+" · a despachar <input type='number' class='pkq' data-id='"+esc(id)+"' data-i='"+i+"' min='1' max='"+mx+"' value='"+qn+"' style='width:90px'"+(CAN?"":" disabled")+">"+(CAN?"<button class='pkc' data-id='"+esc(id)+"' data-i='"+i+"'"+(a.t.length&&a.m<=0?"":" disabled")+">Confirmar despacho</button>":"")+pkStk(a))+"</span>"
+   +(x.ok?" · despachada <b>"+(x.d!=null?x.d:x.q)+"</b> <span class='bd ok'>✔ Despachado</span> <small class='hint'>por "+(bk?esc(bk):esc(pkName(x.by)))+(x.t?" · "+esc(x.t):"")+"</small>"+(ADMIN&&!(x.P&&x.P.length)?" <button class='g pku2' data-id='"+esc(id)+"' data-i='"+i+"' style='font-size:11px;padding:1px 6px'>"+(PKU2==id+"|"+i?"¿Deshacer despacho?":"Deshacer")+"</button>":""):(bk?" · llevan <b>"+x.d+"</b> de "+x.q+" <small class='hint'>("+esc(bk)+")</small>":"")+" · a despachar <input type='number' class='pkq' data-id='"+esc(id)+"' data-i='"+i+"' min='1' max='"+(o.src=="transfer"?99999:mx)+"' value='"+qn+"' style='width:90px'"+(CAN&&o.src=="transfer"?"":" disabled")+(o.src=="transfer"?"":" title='La cantidad solo puede editarse en transferencias'")+">"+(CAN?"<button class='pkc' data-id='"+esc(id)+"' data-i='"+i+"'"+(a.t.length&&a.m<=0?"":" disabled")+">Confirmar despacho</button>":"")+pkStk(a))+"</span>"
    +(x.ok?"":(CAN&&SUP?pkSel(id,i,o,x,US):""))+"</div>"}).join("")+"</div>"}).join("")+(AT?"":hd);var dn2=$("pkdn");if(dn2)dn2.ontoggle=function(){PKO=dn2.open};pkFold()}
 var FOT={},FOTQ={},FI=null,FTOP="";
 function fid(p){return String(p||"").trim().toUpperCase().replace(/[^A-Z0-9_\-]/g,"_")}
@@ -1428,7 +1429,20 @@ document.addEventListener("click",function(e){if(e.target&&e.target.id=="pfx"){e
  i.onchange=function(){var f=i.files[0],p=FTOP;i.value="";if(!f||!p)return;run(function(){return fotoSave(p,f)})};
  document.addEventListener("click",function(e){var t=e.target;if(t.classList&&t.classList.contains("ftob")){e.preventDefault();FTOP=t.dataset.p;i.click();return}
   if(t.classList&&t.classList.contains("ftoi")){var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;cursor:zoom-out";var im=document.createElement("img");im.src=t.src;im.alt=t.alt;im.style.cssText="max-width:92vw;max-height:88vh;border-radius:10px;background:#fff";o.appendChild(im);o.onclick=function(){o.remove()};document.body.appendChild(o)}})})();
-var PKD="",PKF="",PKO=false,PKB=false,PKFOLD="c2",PKUSR="",PKSUB="pend",PKVSET=false,PKASC=false,PKAS={},PKU2="";function pkNames(){if(!user||!user.profiles)return;var ids=[];Object.keys(PK).forEach(function(k){var f=PK[k].fin;if(f&&f.by&&f.by!=UID&&!(f.by in NM)&&ids.indexOf(f.by)<0)ids.push(f.by);(PK[k].L||[]).forEach(function(x){[x.by,x.cap].concat((x.P||[]).map(function(y){return y.by})).forEach(function(b){if(b&&b!=UID&&!(b in NM)&&ids.indexOf(b)<0)ids.push(b)})})});ids=ids.filter(function(i){return String(i).indexOf("n:")!=0});if(!ids.length)return;ids.forEach(function(i){NM[i]=""});user.profiles(ids).then(function(p){ids.forEach(function(i){NM[i]=(p&&p[i]&&p[i].name)||""});pkDraw()}).catch(function(){})}
+var PKD="",PKF="",PKO=false,PKB=false,PKFOLD="c2",PKUSR="",PKSUB="pend",PKVSET=false,PKASC=false,PKAS={},PKU2="",PKSH="";
+// "Aperturar picking para otro usuario" (solo ADMIN, ni el supervisor): agrega
+// un picker adicional a líneas puntuales de un pedido/transferencia, sin
+// quitarle el acceso a quien ya la tenía. Usa el mismo campo x.as (por línea)
+// que ya contemplaba lasl(); por defecto (sin usar este botón) todo sigue
+// funcionando exactamente igual que antes, a nivel de pedido completo (o.as).
+function pkEff(o,uid){if(!o)return false;if(asl(o).indexOf(uid)>=0)return true;return(o.L||[]).some(function(x){return asl(x).indexOf(uid)>=0})}
+function pkShareHtml(id,o){var L=o.L||[],Ux=pkFolderUsers(),any=false,rows=L.map(function(x,i){if(x.ok)return"";any=true;var d=pdesc(x.p),cur=lasl(o,x).map(pkName).join(", ")||"sin asignar";
+  return"<label style='display:block;margin:3px 0;font-size:12px'><input type='checkbox' class='pksh1' data-id='"+esc(id)+"' data-i='"+i+"'> <b>"+esc(x.p)+"</b> "+esc(d)+" · ×"+x.q+" <span class='hint'>(hoy: "+esc(cur)+")</span></label>"}).join("");
+ return"<div class='card' style='margin:8px 0;padding:10px;border:1px solid #1f4d46'><b>Aperturar picking para otro usuario</b>"
+  +"<p class='hint' style='margin:4px 0'>Marca las líneas que quieres abrirle a otro picker. Se suma a quien ya la tenga asignada; no se la quita.</p>"
+  +(any?rows:"<p class='hint'>No hay líneas pendientes en este pedido: todas ya fueron despachadas.</p>")
+  +(any?"<div class='row' style='margin-top:8px;gap:8px'><select class='pkshu' data-id='"+esc(id)+"'><option value=''>Elige un picker…</option>"+Ux.map(function(u){return"<option value='"+esc(u)+"'>"+esc(pkName(u))+"</option>"}).join("")+"</select><button class='pkshok' data-id='"+esc(id)+"'>Abrir picking para ese usuario</button><button class='g pkshno'>Cancelar</button></div>":"<div class='row' style='margin-top:8px'><button class='g pkshno'>Cerrar</button></div>")
+  +"</div>"}function pkNames(){if(!user||!user.profiles)return;var ids=[];Object.keys(PK).forEach(function(k){var f=PK[k].fin;if(f&&f.by&&f.by!=UID&&!(f.by in NM)&&ids.indexOf(f.by)<0)ids.push(f.by);(PK[k].L||[]).forEach(function(x){[x.by,x.cap].concat((x.P||[]).map(function(y){return y.by})).forEach(function(b){if(b&&b!=UID&&!(b in NM)&&ids.indexOf(b)<0)ids.push(b)})})});ids=ids.filter(function(i){return String(i).indexOf("n:")!=0});if(!ids.length)return;ids.forEach(function(i){NM[i]=""});user.profiles(ids).then(function(p){ids.forEach(function(i){NM[i]=(p&&p[i]&&p[i].name)||""});pkDraw()}).catch(function(){})}
 $("rpgo").onclick=function(){run(pkRep)};
 $("pkns").onclick=function(){run(async function(){if(!ADMIN){say("Solo el administrador puede cambiar la lista de pickers.","bad");return}var a=$("pkni").value.split(",").map(function(x){return x.trim()}).filter(function(x,i,r){return x&&r.indexOf(x)==i});await retry(function(){return db.doc("config/pickers").set({n:a,t:loc().slice(0,19),by:UID})});say("Lista de pickers guardada: "+a.length+" nombre(s).","ok")})};
 $("pkt").onclick=function(){run(function(){return tpl("Plantilla_pedido_picking.xlsx",["# Pedido o transferencia","Cliente","Ciudad","Fecha de pedido liberado","Código","Cantidad","Dirección","Contacto"],[22,26,14,24,14,12,40,18])})};
@@ -1527,25 +1541,43 @@ function pkPendRender(o){PKPEND=o;var w=$("pkprev");if(!w)return;
   +"</div>"
   +"<div class='row' style='margin-top:10px;gap:8px;align-items:center;flex-wrap:wrap'>"
   +(o.assignable?"<select id='pkpvb' title='Picker del pedido (opcional: déjalo en blanco para que el pedido quede disponible y cualquier picker lo tome)' style='margin-right:2px'><option value=''>Sin asignar (al grupo disponible)</option></select>":"")
+  +"<textarea id='pkpob' rows='2' placeholder='Observación para la hoja de picking (opcional)' title='Se mostrará en la hoja de picking (PDF, Excel y pantalla)' style='flex:1 1 220px;min-width:180px;max-width:360px;resize:vertical;font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:6px'>"+esc((o.data&&o.data.ob)||"")+"</textarea>"
   +"<button id='pkpOK'>Confirmar y cargar</button><button id='pkpNo' class='g'>Cancelar</button></div></div>";
  if(o.assignable)pkpFill();
 }
 $("pkprev").onclick=function(e){var t=e.target;if(!PKPEND)return;
  if(t.id=="pkpNo"){pkPendClose();say("Carga cancelada. El documento no se guardó.","ok");return}
- if(t.id=="pkpOK"){var P=PKPEND,selEl=$("pkpvb"),pkFinal=selEl?selEl.value:"";if(selEl)P.data.as=pkFinal;pkPendClose();run(async function(){await retry(function(){return db.doc(P.path).set(P.data)});P.onSaved(pkFinal)})}
+ if(t.id=="pkpOK"){var P=PKPEND,selEl=$("pkpvb"),pkFinal=selEl?selEl.value:"";if(selEl)P.data.as=pkFinal;var obEl=$("pkpob");if(obEl)P.data.ob=obEl.value.trim();pkPendClose();run(async function(){await retry(function(){return db.doc(P.path).set(P.data)});P.onSaved(pkFinal)})}
 };
 $("pkp").onchange=function(){var f=this.files[0];if(!f)return;if(PKPEND&&PKPEND.pdfUrl){try{URL.revokeObjectURL(PKPEND.pdfUrl)}catch(ux){}}var pdfUrl=URL.createObjectURL(f);var r=new FileReader();r.onload=function(e){run(async function(){if(!SUP)return;
   await pdfLib();var d=await pdfjsLib.getDocument({data:new Uint8Array(e.target.result)}).promise,rows=[],rowsX=[];
   for(var pg=1;pg<=d.numPages;pg++){var tc=await(await d.getPage(pg)).getTextContent(),m=[];tc.items.forEach(function(it){if(!it.str.trim())return;var y=Math.round(it.transform[5]),rw=m.find(function(a){return Math.abs(a.y-y)<=2});if(!rw){rw={y:y,a:[]};m.push(rw)}rw.a.push({x:it.transform[4],s:it.str})});m.sort(function(a,b){return b.y-a.y});m.forEach(function(rw){var sa=rw.a.sort(function(a,b){return a.x-b.x});rows.push(sa.map(function(a){return a.s.trim()}).join(" ").replace(/\s+/g," ").trim());rowsX.push(sa)})}
   if(rows.some(function(s){return/Transferencias de Stock/i.test(s)})){
    var tn="",org="",dst="",trp="",fe2="",hh2="",m2;rows.forEach(function(s){if(!tn&&(m2=s.match(/Transferencias de Stock\s+(\S+)/i)))tn=m2[1];if(!org&&(m2=s.match(/Almac[eé]n Origen:\s*(.+)/i)))org=m2[1].trim();if(!dst&&(m2=s.match(/Almac[eé]n Destino:\s*(.+)/i)))dst=m2[1].trim();if(!fe2&&(m2=s.match(/Fecha:\s*(\d\d)-(\d\d)-(\d{4})/)))fe2=m2[3]+"-"+m2[2]+"-"+m2[1];if(!hh2&&(m2=s.match(/Hora:\s*(\d\d):(\d\d)/)))hh2=m2[1]+":"+m2[2];if(!trp&&(m2=s.match(/^Transportista:\s*(.+)/i)))trp=m2[1].trim()});
-   var M2={},ord2=[],mx2=0,ni2=0,tot2=null;rows.forEach(function(s,ri2){var m3;if(m3=s.match(/^TOTAL:\s*(\d+)/i)){tot2=parseInt(m3[1],10);return}if(m3=s.match(/^(\d+)\s+(\S+)\s+.*\s+(\d+)\s+-\s+-\s+-\s+.+$/)){ni2++;var it2=+m3[1],ref2=m3[2].toUpperCase(),q2=Math.round(parseFloat(m3[3]));mx2=Math.max(mx2,it2);
+   // La columna "Estado" trae texto libre (1 a varias palabras: "Pendiente",
+   // "Revisado", "Por revisar"…), así que contar palabras de cola no es
+   // confiable. Para ubicar la cantidad sin ambigüedad (y sin confundirla con
+   // un número que forme parte del nombre del producto, ej. "X 90 ml"),
+   // se usa la posición horizontal real de la columna "Cant." tomada del
+   // encabezado del propio PDF.
+   var cantX2=null;{var hIdx2=rows.findIndex(function(s){return/^#\s+Ref\.?\s+Nombre\s+Cant/i.test(s)});if(hIdx2>=0&&rowsX[hIdx2]){var hc2=rowsX[hIdx2].filter(function(a){return/^Cant\.?$/i.test(a.s)});if(hc2.length)cantX2=hc2[0].x}}
+   var M2={},ord2=[],mx2=0,ni2=0,tot2=null;rows.forEach(function(s,ri2){var m3;if(m3=s.match(/^TOTAL:\s*(\d+)/i)){tot2=parseInt(m3[1],10);return}
+    var st2=s.match(/^(\d+)\s+(\S+)\s+/);if(!st2)return;
+    var q2=null;
+    if(cantX2!=null&&rowsX[ri2]){var cand2=rowsX[ri2].filter(function(a){return/^\d+(\.\d+)?$/.test(a.s)}).map(function(a){return{v:parseFloat(a.s),d:Math.abs(a.x-cantX2)}}).sort(function(a,b){return a.d-b.d});if(cand2.length&&cand2[0].d<=30)q2=Math.round(cand2[0].v)}
+    if(q2==null){
+     // Respaldo por texto (sin coordenadas de columna disponibles): asume
+     // que, tras la cantidad, quedan entre 1 y 4 palabras de cola.
+     if(!(m3=s.match(/^(\d+)\s+(\S+)\s+.*\s+(\d+)\s+(?:\S+\s+){1,3}\S+$/)))return;
+     q2=Math.round(parseFloat(m3[3]))
+    }
+    ni2++;var it2=+st2[1],ref2=st2[2].toUpperCase();mx2=Math.max(mx2,it2);
     // Un código largo (ej. F-FRA0970-1000) puede no caber en la columna "Ref."
     // y envolver a una línea aparte: el lector de PDF lo entrega como fila
     // separada ("1000"). Si el código capturado queda cortado en un guion
     // colgante, se completa con el primer token de la fila siguiente.
     if(/-$/.test(ref2)){var nt2=(rows[ri2+1]||"").trim().split(" ")[0];if(/^[A-Z0-9]+$/i.test(nt2))ref2+=nt2.toUpperCase()}
-    if(!(ref2 in M2)){M2[ref2]=0;ord2.push(ref2)}M2[ref2]+=q2}});
+    if(!(ref2 in M2)){M2[ref2]=0;ord2.push(ref2)}M2[ref2]+=q2});
    if(!tn||!dst||!ord2.length||mx2!=ni2){SB("No pude leer la transferencia del PDF. Falta o no coincide: "+[!tn?"número de transferencia":"",!dst?"almacén destino":"",!ord2.length?"líneas de productos":"",mx2!=ni2?"numeración de ítems":""].filter(Boolean).join(", ")+". Pásame ese PDF para ajustar la lectura.");return}
    var sm2=ord2.reduce(function(a,c){return a+M2[c]},0);if(tot2!=null&&tot2!=sm2){SB("El total leído ("+sm2+") no coincide con el TOTAL de la transferencia ("+tot2+"). No cargué la transferencia.");return}
    var nb2=ord2.filter(function(p){return!inM(p)}).sort();if(nb2.length){SB("No cargué la transferencia: "+nb2.length+" código(s) no están en el maestro de artículos: "+nb2.slice(0,30).join(", ")+".");return}
@@ -1696,6 +1728,15 @@ $("pknav").onclick=function(e){var t=e.target;if(!t.classList)return;
  if(t.classList.contains("pksb")){PKSUB=t.dataset.s;pkDraw();return}};
 $("pkl").onclick=function(e){var t=e.target;if(t.classList.contains("pkva")){PKALL=!PKALL;pkDraw();return}if(t.classList.contains("pkvx")){PKLOC="";PKALL=false;pkScM();pkDraw();return}
  if(t.classList.contains("pkasgo")){if(!SUP)return;var id=t.dataset.id,sel=$("pkl").querySelector(".pkasgs[data-id='"+id+"']"),v=sel?sel.value:"";if(!v){say("Elige un picker antes de asignar.","bad");return}run(async function(){var r=await db.transact("picking/"+id,function(d){if(!d)return false;if(asl(d).length)return false;d.as=[v];return d});if(!r){say("Ese pedido ya fue asignado por otro supervisor justo antes.","bad");pkDraw();return}say("Pedido "+r.n+" asignado a "+pkName(v)+".","ok")});return}
+ if(t.classList.contains("pkshb")){if(!ADMIN)return;PKSH=PKSH==t.dataset.id?"":t.dataset.id;pkDraw();return}
+ if(t.classList.contains("pkshno")){PKSH="";pkDraw();return}
+ if(t.classList.contains("pkshok")){if(!ADMIN)return;var idh=t.dataset.id,box=$("pkl"),idxs=[].slice.call(box.querySelectorAll(".pksh1[data-id='"+idh+"']:checked")).map(function(c){return+c.dataset.i}),selU=box.querySelector(".pkshu[data-id='"+idh+"']"),v2=selU?selU.value:"";
+  if(!idxs.length){say("Marca al menos una línea.","bad");return}
+  if(!v2){say("Elige un picker.","bad");return}
+  run(async function(){var nL=0;var r=await db.transact("picking/"+idh,function(d){if(!d)return false;idxs.forEach(function(i){var x=d.L&&d.L[i];if(!x||x.ok)return;var cur=lasl(d,x).slice();if(cur.indexOf(v2)<0){cur.push(v2);nL++}x.as=cur});return d});
+   if(!r){say("No se pudo abrir: el pedido ya no existe o cambió. Inténtalo otra vez.","bad");return}
+   PKSH="";say(nL?"Picking abierto para "+pkName(v2)+" en "+nL+" línea(s) de "+r.n+".":"Ese picker ya tenía acceso a las líneas marcadas.","ok")});
+  return}
  if(t.classList.contains("pkh")){run(function(){return pkSheet(t.dataset.id)});return}
  if(t.classList.contains("pkx")){run(function(){return pkXlsx(t.dataset.id)});return}
  if(t.classList.contains("pkf")){PKF=t.dataset.id;pkDraw();return}
