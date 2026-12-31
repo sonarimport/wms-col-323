@@ -619,11 +619,14 @@ async function pkPoolXlsx(){var hoy=loc().slice(0,10),head=["Pedido","Guía","Cl
  w2["!cols"]=[{wch:14},{wch:12},{wch:26},{wch:14},{wch:16},{wch:11},{wch:10},{wch:30},{wch:14},{wch:14},{wch:16}];
  XLSX.utils.book_append_sheet(wb,w2,"Detalle por línea");
  await dlx("Pedidos_pendientes_por_tomar_"+hoy+".xlsx",wb)}
-async function exportX(){var wb=XLSX.utils.book_new(),a=[["Ubicación","Código","Descripción","Lote","F. elaboración","F. caducidad","Stock","Status de días disponibles"]].concat(LINES.concat(pakLines()).map(function(x){return[x.u,x.p,x.d,x.l,ser(x.e),ser(x.f),x.q,diasSt(x.f)]})),w=XLSX.utils.aoa_to_sheet(a);
+function fmtdt(t){if(!t)return"";var p=String(t).split("T");return fmt(p[0])+" "+(p[1]||"").slice(0,5)}
+async function exportX(){var g={docs:await lgDocs()},ids=[],nm={};g.docs.forEach(function(d){var b=d.data().by;if(b&&ids.indexOf(b)<0)ids.push(b)});
+ try{var pr=await user.profiles(ids);ids.forEach(function(i){nm[i]=(pr[i]&&pr[i].name)||""})}catch(e){}
+ var LMUPL={},LMUP={};g.docs.forEach(function(d){var x=d.data();if(!x.u)return;var kupl=x.u+"|"+x.p+"|"+x.l,kup=x.u+"|"+x.p;if(!LMUPL[kupl]||x.t>LMUPL[kupl].t)LMUPL[kupl]=x;if(!LMUP[kup]||x.t>LMUP[kup].t)LMUP[kup]=x});
+ function lastMov(u,p,l){var m=LMUPL[u+"|"+p+"|"+l]||LMUP[u+"|"+p];return m?[fmtdt(m.t),nm[m.by]||m.bn||(m.by?"Usuario "+String(m.by).slice(0,6):"")]:["",""]}
+ var wb=XLSX.utils.book_new(),a=[["Ubicación","Código","Descripción","Lote","F. elaboración","F. caducidad","Stock","Status de días disponibles","Último movimiento","Usuario del último movimiento"]].concat(LINES.concat(pakLines()).map(function(x){var lm=lastMov(x.u,x.p,x.l);return[x.u,x.p,x.d,x.l,ser(x.e),ser(x.f),x.q,diasSt(x.f),lm[0],lm[1]]})),w=XLSX.utils.aoa_to_sheet(a);
  for(var r=2;r<=a.length;r++)["E","F"].forEach(function(c){var z=w[c+r];if(z&&z.v!=="")z.z="dd/mm/yyyy"});XLSX.utils.book_append_sheet(wb,w,"Inventario");
  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Código","Sección","Columna","Nivel","m3","Estado"]].concat(GRD().map(function(x){return[x.c,x.s,p2(x.k),p2(x.n),x.m,x.b?"Inactiva":"Activa"]}))),"Ubicaciones");
- var g={docs:await lgDocs()},ids=[],nm={};g.docs.forEach(function(d){var b=d.data().by;if(b&&ids.indexOf(b)<0)ids.push(b)});
- try{var pr=await user.profiles(ids);ids.forEach(function(i){nm[i]=(pr[i]&&pr[i].name)||""})}catch(e){}
  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Fecha","Tipo","Código","Lote","Ubicación","Cantidad","Detalle","Usuario","Cadena","N°","Sello"]].concat(g.docs.map(function(d){var x=d.data();return[x.t,x.k,x.p,x.l,x.u,x.q,x.d,nm[x.by]||"",x.c||"",x.n==null?"":x.n,x.h||""]}))),"Movimientos");XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(lgSealRows(lgSeal(g.docs.map(function(d){return d.data()})))),"Integridad");
  var dl=await claude.use("downloads"),data=XLSX.write(wb,{type:"array",bookType:"xlsx"});
  if(!dl){say("La descarga no está disponible en esta vista.","bad");return}
